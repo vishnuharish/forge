@@ -1,0 +1,60 @@
+# Code Structure
+
+## Build System
+- **Backend**: Python ≥3.11, `uv` (`backend/pyproject.toml`, `uv.lock`), pytest with `asyncio_mode=auto`.
+- **Frontend**: npm + Vite; `npm run build` = `tsc --noEmit && vite build`.
+- **Generated apps**: template `backend/templates/react-vite/` (React 19, Tailwind 4, react-router, lucide-react).
+
+## Key Modules
+### Backend (`backend/app/`)
+| File | Responsibility |
+|---|---|
+| `main.py` | FastAPI app, CORS for :5173, lifespan (init DB, stop previews) |
+| `config.py` | `Settings` from `.env`; `AGENTS` tuple; per-agent model defaults |
+| `db.py` | Engine (SQLite/Postgres), `create_all`, runtime settings load/save |
+| `models.py` | `Project`, `Message`, `SettingKV`, `ProjectSpec` |
+| `project_context.py` | Spec + change history fed to agents on edits (with backfill) |
+| `logging_setup.py` | Console + rotating `logs/forge.log`, optional `llm_io.log`, project-id tagging |
+| `agents/graph.py` | Graph wiring, `run_build` |
+| `agents/router.py` | Intent classification (`new_app`/`edit`/`question`) |
+| `agents/planner.py` | Product spec (Markdown) |
+| `agents/architect.py` | JSON file plan (validated `src/` paths, `.ts/.tsx/.css`), dependency ordering |
+| `agents/coder.py` | Writes files in parallel waves (1 at a time locally, 4 on Claude), diffs for edits, whole-file fallback, npm deps |
+| `agents/reviewer.py` | Reviewer (build + judge fix round + undo) and Fixer |
+| `agents/responder.py` | Chat reply / answers |
+| `agents/live.py` | `LiveStreamer`: streams partial file bodies for live typing |
+| `agents/common.py` | Model lookup, emit, `run_llm` streaming, prompt loading |
+| `agents/prompts/*.md` | System prompts per agent + shared `style.md` |
+| `llm/providers.py` | `ModelSpec`, `get_chat_model`, model listing/testing |
+| `llm/parsing.py` | Lenient parsing of `<file>`, `<edit>` SEARCH/REPLACE, `<dependency>`, `<delete>`, JSON |
+| `runtime/workspace.py` | Path-sandboxed file I/O, protected files, prompt snapshots |
+| `runtime/builder.py` | `tsc` + `vite build`, error parsing, error formatting with code frames |
+| `runtime/preview.py` | Per-project Vite dev server, port allocation, idle reaper |
+| `runtime/history.py` | Git init/commit/log, human-style commit messages |
+| `api/projects.py` | Projects, files, history, spec, preview REST |
+| `api/chat.py` | WebSocket run hub (`ProjectRun`) |
+| `api/settings.py` | Settings and models REST |
+
+### Frontend (`frontend/src/`)
+| File | Responsibility |
+|---|---|
+| `main.tsx` | Routes `/`, `/projects/:id`, `/settings` |
+| `pages/Home.tsx` | Prompt box, project list |
+| `pages/Project.tsx` | Resizable chat / preview-code-spec layout, follow-agents mode |
+| `pages/Settings.tsx` | Per-agent models, server URLs, test model |
+| `components/ChatPanel.tsx`, `AgentTimeline.tsx` | Messages and agent event timeline |
+| `components/CodeView.tsx` | File tree, Monaco editor, live typing, history tab |
+| `components/PreviewFrame.tsx` | Preview iframe, desktop/mobile, status polling |
+| `components/SpecView.tsx` | Stored spec and change list |
+| `lib/api.ts` | Typed REST client + `AgentEvent` union |
+| `lib/useChat.ts` | WebSocket connection, reconnect, event dispatch |
+| `lib/store.ts` | Zustand workspace store (live file, versions, follow mode) |
+| `lib/useTypewriter.ts` | Typing animation toward target content |
+
+## Design Patterns
+- **State machine / pipeline**: LangGraph `StateGraph` with conditional edges.
+- **Observer**: `emit` callback → `ProjectRun.broadcast` to all WebSocket subscribers.
+- **Strategy**: provider chosen by `provider:` prefix of the model spec.
+- **Lenient parser**: plain-text tags instead of tool calling, for small local models.
+- **Backup/undo**: Fixer records file contents; Reviewer restores them if the round made it worse.
+- **Per-project locks**: asyncio locks around npm and git operations.

@@ -1,0 +1,49 @@
+# Component Inventory
+
+## Application Packages
+| Component | Path | Type |
+|---|---|---|
+| Forge backend | `backend/app/` | Python service (FastAPI) |
+| Forge frontend | `frontend/` | React SPA |
+| Generated-app template | `backend/templates/react-vite/` | Starter project copied per project |
+
+## Backend Components
+| Component | Path | Purpose |
+|---|---|---|
+| Agent pipeline | `agents/graph.py`, `state.py` | LangGraph orchestration |
+| Router | `agents/router.py` | Intent classification |
+| Planner | `agents/planner.py` | Product spec |
+| Architect | `agents/architect.py` | File plan and ordering |
+| Coder | `agents/coder.py` | File writing, diffs, deps |
+| Reviewer / Fixer | `agents/reviewer.py` | Build check, fix loop, undo |
+| Responder | `agents/responder.py` | Chat replies |
+| Live streamer | `agents/live.py` | Live-typing events |
+| Prompts | `agents/prompts/` | router, planner, architect, coder, coder_edit, fixer, responder, style |
+| Providers | `llm/providers.py` | Model construction/listing |
+| Parsing | `llm/parsing.py` | Lenient output parsing, diff application |
+| Workspace | `runtime/workspace.py` | Sandboxed FS |
+| Builder | `runtime/builder.py` | tsc / vite build checks |
+| Preview manager | `runtime/preview.py` | Dev servers |
+| History | `runtime/history.py` | Git |
+| Project context | `project_context.py` | Spec memory |
+| API | `api/projects.py`, `api/chat.py`, `api/settings.py` | HTTP/WS |
+| Persistence | `db.py`, `models.py` | SQLModel |
+
+## Frontend Components
+Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, `CodeView`, `PreviewFrame`, `SpecView`, `Logo`. Lib: `api`, `useChat`, `store`, `useTypewriter`.
+
+## Test Components
+| File | Test functions | Covers |
+|---|---|---|
+| `test_edits.py` | 13 | SEARCH/REPLACE application, fallback |
+| `test_graph.py` | 10 | Whole graph with fake LLMs: routing, fix loop, diff fallback |
+| `test_workspace.py` | 10 | Path sandboxing, protected files |
+| `test_parsing.py` | 9 | File/JSON parsing tolerance |
+| `test_project_context.py` | 5 | Spec storage and rendering |
+| `test_builder.py` | 4 | tsc/vite error parsing |
+| `test_providers.py` | 2 | Model spec parsing |
+
+## Totals
+- Backend source files: ~30 Python modules, 8 prompts
+- Frontend source files: 14 TS/TSX
+- Tests: 53 test functions → 61 test cases (backend only)
