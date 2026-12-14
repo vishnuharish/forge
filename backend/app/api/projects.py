@@ -1,0 +1,156 @@
+import asyncio
+import re
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlmodel import Session, delete, select
+
+from .. import project_context
+from ..db import get_session
+from ..models import Message, Project
+from ..runtime import history
+from ..runtime.preview import preview_manager
+from ..runtime.workspace import Workspace, WorkspaceError
+
+router = APIRouter(prefix="/api/projects", tags=["projects"])
+_background: set[asyncio.Task] = set()
+
+
+class ProjectCreate(BaseModel):
+    prompt: str = ""
+    name: str = ""
+
+
+class FileWrite(BaseModel):
+    path: str
+    content: str
+
+
+def _name_from_prompt(prompt: str) -> str:
+    words = re.sub(r"[^\w\s-]", "", prompt).split()
+    name = " ".join(words[:6]) or "Untitled app"
+    return name[:1].upper() + name[1:]
+
+
+def _get_project(session: Session, project_id: str) -> Project:
+    project = session.get(Project, project_id)
+    if not project:
+        raise HTTPException(404, "project not found")
+    return project
+
+
+@router.get("")
+def list_projects(session: Session = Depends(get_session)):
+    return session.exec(select(Project).order_by(Project.updated_at.desc())).all()
+
+
+@router.post("")
+async def create_project(body: ProjectCreate, session: Session = Depends(get_session)):
+    project = Project(name=body.name or _name_from_prompt(body.prompt), description=body.prompt[:500])
+    ws = Workspace(project.id)
+    ws.create_from_template()
+    await history.init_repo(ws)
+    session.add(project)
+    session.commit()
+    session.refresh(project)
+    # Warm up: npm install + dev server while the agents are planning.
+    task = asyncio.create_task(preview_manager.start(project.id))
+    _background.add(task)
+    task.add_done_callback(_background.discard)
+    return project
+
+
+@router.get("/{project_id}")
+def get_project(project_id: str, session: Session = Depends(get_session)):
+    project = _get_project(session, project_id)
+    messages = session.exec(
+        select(Message).where(Message.project_id == project_id).order_by(Message.id)
+    ).all()
+    return {"project": project, "messages": messages}
+
+
+@router.delete("/{project_id}")
+async def delete_project(project_id: str, session: Session = Depends(get_session)):
+    project = _get_project(session, project_id)
+    await preview_manager.stop(project_id)
+    Workspace(project_id).delete()
+    session.exec(delete(Message).where(Message.project_id == project_id))
+    project_context.delete(session, project_id)
+    session.delete(project)
+    session.commit()
+    return {"ok": True}
+
+
+def touch_project(session: Session, project_id: str) -> None:
+    project = session.get(Project, project_id)
+    if project:
+        project.updated_at = datetime.now(timezone.utc)
+        session.add(project)
+        session.commit()
+
+
+# ---------- files ----------
+
+@router.get("/{project_id}/files")
+def list_files(project_id: str, session: Session = Depends(get_session)):
+    _get_project(session, project_id)
+    return {"files": Workspace(project_id).list_files()}
+
+
+@router.get("/{project_id}/file")
+def read_file(project_id: str, path: str, session: Session = Depends(get_session)):
+    _get_project(session, project_id)
+    try:
+        return {"path": path, "content": Workspace(project_id).read(path)}
+    except WorkspaceError as e:
+        raise HTTPException(400, str(e)) from e
+    except (FileNotFoundError, IsADirectoryError) as e:
+        raise HTTPException(404, "file not found") from e
+
+
+@router.put("/{project_id}/file")
+async def write_file(project_id: str, body: FileWrite, session: Session = Depends(get_session)):
+    _get_project(session, project_id)
+    ws = Workspace(project_id)
+    try:
+        ws.write(body.path, body.content)
+    except WorkspaceError as e:
+        raise HTTPException(400, str(e)) from e
+    name = body.path.rsplit("/", 1)[-1]
+    await history.commit(ws, f"Edit {name} by hand", [body.path])
+    touch_project(session, project_id)
+    return {"ok": True}
+
+
+@router.get("/{project_id}/history")
+async def get_history(project_id: str, session: Session = Depends(get_session)):
+    _get_project(session, project_id)
+    return {"commits": await history.log_entries(Workspace(project_id))}
+
+
+@router.get("/{project_id}/spec")
+def get_spec(project_id: str, session: Session = Depends(get_session)):
+    """The product spec and change history the agents work from."""
+    _get_project(session, project_id)
+    row = project_context.load(project_id)
+    return {"spec": row.spec, "changes": row.changes, "updated_at": row.updated_at}
+
+
+# ---------- preview ----------
+
+@router.get("/{project_id}/preview")
+def preview_status(project_id: str):
+    return preview_manager.get(project_id).to_dict()
+
+
+@router.post("/{project_id}/preview/start")
+async def preview_start(project_id: str, session: Session = Depends(get_session)):
+    _get_project(session, project_id)
+    srv = await preview_manager.start(project_id)
+    return srv.to_dict()
+
+
+@router.post("/{project_id}/preview/stop")
+async def preview_stop(project_id: str):
+    return (await preview_manager.stop(project_id)).to_dict()

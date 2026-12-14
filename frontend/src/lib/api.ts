@@ -1,0 +1,131 @@
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type AgentEvent =
+  | { type: "run_started" }
+  | { type: "agent_start"; agent: string; label: string }
+  | { type: "agent_end"; agent: string; detail: string; files?: { path: string; purpose: string }[]; content?: string }
+  | { type: "progress"; agent: string; chars: number; path?: string }
+  | { type: "token"; agent: string; text: string }
+  | { type: "file_start"; agent: string; path: string; base?: string }
+  | { type: "file_stream"; agent: string; path: string; content: string }
+  | { type: "file_written"; agent: string; path: string; lines: number; content?: string }
+  | { type: "file_deleted"; path: string }
+  | { type: "build"; status: "ok" | "errors"; errors?: BuildError[] }
+  | { type: "status"; agent: string; message: string }
+  | { type: "warning"; message: string }
+  | { type: "error"; message: string }
+  | { type: "run_state"; running: boolean; events: AgentEvent[]; partial_reply: string }
+  | { type: "done"; status: "ok" | "error" | "cancelled"; message: Message };
+
+export interface BuildError {
+  file: string;
+  line: number;
+  message: string;
+}
+
+export interface Message {
+  id: number;
+  project_id: string;
+  role: "user" | "assistant";
+  content: string;
+  events: AgentEvent[];
+  created_at: string;
+}
+
+export interface SpecChange {
+  request: string;
+  files: string[];
+  at: string;
+}
+
+/** What the agents know about a project: the Planner's spec and the edits asked for since. */
+export interface ProjectSpecData {
+  spec: string;
+  changes: SpecChange[];
+  updated_at: string;
+}
+
+export interface PreviewStatus {
+  status: "stopped" | "installing" | "starting" | "running" | "error";
+  url: string | null;
+  port: number | null;
+  error: string;
+}
+
+export interface Commit {
+  hash: string;
+  author: string;
+  date: string;
+  message: string;
+  files: string[];
+}
+
+export interface SettingsData {
+  agents: string[];
+  values: Record<string, string>;
+}
+
+export interface ModelsData {
+  ollama: string[];
+  openai_compatible: string[];
+  anthropic: string[];
+  errors: Record<string, string>;
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    ...init,
+    headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      detail = (await res.json()).detail ?? detail;
+    } catch {
+      /* not json */
+    }
+    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+  }
+  return res.json() as Promise<T>;
+}
+
+const json = (body: unknown) => JSON.stringify(body);
+
+export const api = {
+  listProjects: () => req<Project[]>("/api/projects"),
+  createProject: (prompt: string) =>
+    req<Project>("/api/projects", { method: "POST", body: json({ prompt }) }),
+  getProject: (id: string) => req<{ project: Project; messages: Message[] }>(`/api/projects/${id}`),
+  deleteProject: (id: string) => req(`/api/projects/${id}`, { method: "DELETE" }),
+
+  listFiles: (id: string) => req<{ files: string[] }>(`/api/projects/${id}/files`),
+  readFile: (id: string, path: string) =>
+    req<{ path: string; content: string }>(
+      `/api/projects/${id}/file?path=${encodeURIComponent(path)}`,
+    ),
+  writeFile: (id: string, path: string, content: string) =>
+    req(`/api/projects/${id}/file`, { method: "PUT", body: json({ path, content }) }),
+
+  history: (id: string) => req<{ commits: Commit[] }>(`/api/projects/${id}/history`),
+  getSpec: (id: string) => req<ProjectSpecData>(`/api/projects/${id}/spec`),
+
+  previewStatus: (id: string) => req<PreviewStatus>(`/api/projects/${id}/preview`),
+  previewStart: (id: string) =>
+    req<PreviewStatus>(`/api/projects/${id}/preview/start`, { method: "POST" }),
+
+  getSettings: () => req<SettingsData>("/api/settings"),
+  saveSettings: (values: Record<string, string>) =>
+    req<SettingsData>("/api/settings", { method: "PUT", body: json({ values }) }),
+  listModels: () => req<ModelsData>("/api/models"),
+  testModel: (model: string) =>
+    req<{ ok: boolean; reply?: string; error?: string }>("/api/models/test", {
+      method: "POST",
+      body: json({ model }),
+    }),
+};

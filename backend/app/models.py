@@ -1,0 +1,50 @@
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from sqlalchemy import DateTime
+from sqlmodel import JSON, Column, Field, SQLModel
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _id() -> str:
+    return uuid4().hex[:12]
+
+
+class Project(SQLModel, table=True):
+    id: str = Field(default_factory=_id, primary_key=True)
+    name: str
+    description: str = ""
+    created_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
+    updated_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
+
+
+class Message(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    project_id: str = Field(index=True, foreign_key="project.id")
+    role: str  # "user" | "assistant"
+    content: str
+    # Agent timeline events for assistant messages (agent steps, files written, errors).
+    events: list = Field(default_factory=list, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
+
+
+class SettingKV(SQLModel, table=True):
+    key: str = Field(primary_key=True)
+    value: str
+
+
+class ProjectSpec(SQLModel, table=True):
+    """What a project is meant to be: the Planner's spec plus every change asked for since.
+
+    Given to the agents on each edit so they stay true to the app's purpose. A table of its
+    own (not columns on `project`) so existing databases get it from create_all, no migration.
+    """
+
+    project_id: str = Field(primary_key=True, foreign_key="project.id")
+    spec: str = ""
+    # [{"request": str, "files": [str], "at": iso time}], oldest first
+    changes: list = Field(default_factory=list, sa_column=Column(JSON))
+    updated_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
