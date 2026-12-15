@@ -1,48 +1,46 @@
+import { Code2, ExternalLink, Eye, FileText, Monitor, RotateCw, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
 import { Group, Panel, Separator } from "react-resizable-panels";
-import { Code2, ExternalLink, Eye, FileText, Keyboard, Monitor, RotateCw, Smartphone } from "lucide-react";
+import { useParams } from "react-router-dom";
 import ChatPanel from "../components/ChatPanel";
 import CodeView from "../components/CodeView";
 import Logo from "../components/Logo";
-import PreviewFrame, { usePreview } from "../components/PreviewFrame";
+import PreviewFrame from "../components/PreviewFrame";
+import { IconButton, TabButton } from "../components/project/buttons";
+import HumanImitationToggle from "../components/project/HumanImitationToggle";
 import SpecView from "../components/SpecView";
 import { api } from "../lib/api";
-import { useChat } from "../lib/useChat";
 import { useWorkspace } from "../lib/store";
+import { useChat } from "../lib/useChat";
+import { useFollowAgents } from "../lib/useFollowAgents";
+import { useHumanImitation } from "../lib/useHumanImitation";
+import { useInitialPrompt } from "../lib/useInitialPrompt";
+import { usePreview } from "../lib/usePreview";
 
+/** One page per project: keyed by id so moving to another project starts with fresh state
+ *  (tab, run mode, pending return to the preview) instead of the previous project's. */
 export default function ProjectPage() {
   const { id = "" } = useParams();
-  const location = useLocation();
-  // The first prompt arrives via navigation state from Home. Capture once, then clear it so
-  // a page reload doesn't send it again.
-  const [initialPrompt] = useState<string | null>(
-    () => (location.state as { prompt?: string } | null)?.prompt ?? null,
-  );
-  useEffect(() => {
-    if (initialPrompt) window.history.replaceState({}, "");
-  }, [initialPrompt]);
+  return <ProjectView key={id} id={id} />;
+}
 
+function ProjectView({ id }: { id: string }) {
+  const initialPrompt = useInitialPrompt();
   const [name, setName] = useState("");
-  const [tab, setTab] = useState<"preview" | "code" | "spec">("preview");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const chat = useChat(id, initialPrompt);
   const preview = usePreview(id);
   const reloadPreview = useWorkspace((s) => s.reloadPreview);
   const typing = useWorkspace((s) => s.liveFile !== null);
-  const follow = useWorkspace((s) => s.followAgents);
-  const setFollow = useWorkspace((s) => s.setFollow);
+  const humanImitation = useHumanImitation(id);
+  // Follow the agents in the code tab if this run imitates a human (or, before it says, if the
+  // setting does). Off: the tab and the selected file stay as they are.
+  const follow = chat.runMode ?? humanImitation.value ?? true;
+  const { tab, pickTab } = useFollowAgents({ follow, running: chat.running, typing });
 
   useEffect(() => {
     api.getProject(id).then((r) => setName(r.project.name));
   }, [id]);
-
-  // Follow mode: watch the agents type, then jump back to the result.
-  useEffect(() => {
-    if (!follow) return;
-    if (typing) setTab("code");
-    else if (!chat.running) setTab("preview");
-  }, [typing, follow, chat.running]);
 
   return (
     <div className="flex h-full flex-col">
@@ -53,21 +51,18 @@ export default function ProjectPage() {
           <span className="max-w-xs truncate text-zinc-300">{name}</span>
         </div>
         <div className="flex items-center gap-1 rounded-lg bg-zinc-900 p-0.5 text-sm">
-          <TabButton active={tab === "preview"} onClick={() => setTab("preview")} icon={<Eye className="h-4 w-4" />}>
+          <TabButton active={tab === "preview"} onClick={() => pickTab("preview")} icon={<Eye className="h-4 w-4" />}>
             Preview
           </TabButton>
-          <TabButton active={tab === "code"} onClick={() => setTab("code")} icon={<Code2 className="h-4 w-4" />}>
+          <TabButton active={tab === "code"} onClick={() => pickTab("code")} icon={<Code2 className="h-4 w-4" />}>
             Code
           </TabButton>
-          <TabButton active={tab === "spec"} onClick={() => setTab("spec")} icon={<FileText className="h-4 w-4" />}>
+          <TabButton active={tab === "spec"} onClick={() => pickTab("spec")} icon={<FileText className="h-4 w-4" />}>
             Spec
           </TabButton>
         </div>
         <div className="flex items-center gap-1 text-zinc-400">
-          <label className="mr-2 flex cursor-pointer items-center gap-1.5 text-xs" title="Switch to the code view while agents type">
-            <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} className="accent-indigo-500" />
-            <Keyboard className="h-4 w-4" /> Watch agents code
-          </label>
+          <HumanImitationToggle setting={humanImitation} running={chat.running} />
           <IconButton title="Desktop" active={device === "desktop"} onClick={() => setDevice("desktop")}>
             <Monitor className="h-4 w-4" />
           </IconButton>
@@ -78,7 +73,13 @@ export default function ProjectPage() {
             <RotateCw className="h-4 w-4" />
           </IconButton>
           {preview?.url && (
-            <a href={preview.url} target="_blank" rel="noreferrer" title="Open in new tab" className="rounded p-1.5 hover:bg-zinc-800 hover:text-zinc-100">
+            <a
+              href={preview.url}
+              target="_blank"
+              rel="noreferrer"
+              title="Open in new tab"
+              className="rounded p-1.5 hover:bg-zinc-800 hover:text-zinc-100"
+            >
               <ExternalLink className="h-4 w-4" />
             </a>
           )}
@@ -94,58 +95,10 @@ export default function ProjectPage() {
           <div className={tab === "preview" ? "h-full" : "hidden"}>
             <PreviewFrame projectId={id} status={preview} device={device} />
           </div>
-          {tab === "code" && <CodeView projectId={id} />}
+          {tab === "code" && <CodeView projectId={id} locked={chat.running} />}
           {tab === "spec" && <SpecView projectId={id} running={chat.running} />}
         </Panel>
       </Group>
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-md px-3 py-1 ${
-        active ? "bg-zinc-700 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
-  );
-}
-
-function IconButton({
-  title,
-  active,
-  onClick,
-  children,
-}: {
-  title: string;
-  active?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      title={title}
-      onClick={onClick}
-      className={`rounded p-1.5 hover:bg-zinc-800 hover:text-zinc-100 ${active ? "text-zinc-100" : ""}`}
-    >
-      {children}
-    </button>
   );
 }

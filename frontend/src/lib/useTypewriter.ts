@@ -14,8 +14,10 @@ function commonSuffix(a: string, b: string, prefix: number): number {
   return i;
 }
 
+// How many lines ahead to look for the end of a changed hunk.
 const ANCHOR_WINDOW = 400;
 
+/** Character offset of line `index` (clamped to the text's length). */
 function lineOffset(lines: string[], index: number, total: number): number {
   let off = 0;
   for (let i = 0; i < index && i < lines.length; i++) off += lines[i].length + 1;
@@ -30,48 +32,47 @@ function lineOffset(lines: string[], index: number, total: number): number {
  */
 export function typeStep(shown: string, target: string, speed: number): { text: string; caret: number } {
   if (shown === target) return { text: shown, caret: shown.length };
-  const sL = shown.split("\n");
-  const tL = target.split("\n");
-  let i = 0;
-  while (i < sL.length && i < tL.length && sL[i] === tL[i]) i++;
+  const shownLines = shown.split("\n");
+  const targetLines = target.split("\n");
+  let first = 0; // the first line that differs
+  while (first < shownLines.length && first < targetLines.length && shownLines[first] === targetLines[first]) first++;
 
   // Find the nearest pair of equal lines after the divergence: the end of this hunk.
-  let k = sL.length;
-  let l = tL.length;
-  search: for (let d = 1; d <= ANCHOR_WINDOW; d++) {
-    for (let a = 0; a <= d; a++) {
-      const ks = i + a;
-      const lt = i + d - a;
-      if (ks >= sL.length || lt >= tL.length) continue;
-      if (sL[ks] === tL[lt] && sL[ks].trim() !== "") {
-        k = ks;
-        l = lt;
+  let shownEnd = shownLines.length;
+  let targetEnd = targetLines.length;
+  search: for (let distance = 1; distance <= ANCHOR_WINDOW; distance++) {
+    for (let a = 0; a <= distance; a++) {
+      const s = first + a;
+      const t = first + distance - a;
+      if (s >= shownLines.length || t >= targetLines.length) continue;
+      if (shownLines[s] === targetLines[t] && shownLines[s].trim() !== "") {
+        shownEnd = s;
+        targetEnd = t;
         break search;
       }
     }
   }
-  const start = lineOffset(sL, i, shown.length);
-  const sEnd = lineOffset(sL, k, shown.length);
-  const tEnd = lineOffset(tL, l, target.length);
-  const r = charStep(shown.slice(start, sEnd), target.slice(start, tEnd), speed);
-  return { text: shown.slice(0, start) + r.text + shown.slice(sEnd), caret: start + r.caret };
+  const start = lineOffset(shownLines, first, shown.length);
+  const shownHunkEnd = lineOffset(shownLines, shownEnd, shown.length);
+  const targetHunkEnd = lineOffset(targetLines, targetEnd, target.length);
+  const step = charStep(shown.slice(start, shownHunkEnd), target.slice(start, targetHunkEnd), speed);
+  return { text: shown.slice(0, start) + step.text + shown.slice(shownHunkEnd), caret: start + step.caret };
 }
 
 /** Character-level step inside one hunk: backspace the differing middle, then type the new one. */
 function charStep(shown: string, target: string, speed: number): { text: string; caret: number } {
-  const p = commonPrefix(shown, target);
-  const s = commonSuffix(shown, target, p);
-  const oldMid = shown.length - s - p;
-  const newMid = target.length - s - p;
-  if (oldMid > 0) {
+  const prefix = commonPrefix(shown, target);
+  const suffix = commonSuffix(shown, target, prefix);
+  const oldMiddle = shown.length - suffix - prefix;
+  const newMiddle = target.length - suffix - prefix;
+  if (oldMiddle > 0) {
     // Backspace: delete a little faster than typing, like a held key.
-    const del = Math.min(oldMid, speed * 2);
-    const keep = p + oldMid - del;
-    return { text: shown.slice(0, keep) + shown.slice(shown.length - s), caret: keep };
+    const deleted = Math.min(oldMiddle, speed * 2);
+    const keep = prefix + oldMiddle - deleted;
+    return { text: shown.slice(0, keep) + shown.slice(shown.length - suffix), caret: keep };
   }
-  const add = Math.min(newMid, speed);
-  const caret = p + add;
-  return { text: target.slice(0, caret) + target.slice(target.length - s), caret };
+  const caret = prefix + Math.min(newMiddle, speed);
+  return { text: target.slice(0, caret) + target.slice(target.length - suffix), caret };
 }
 
 /**
@@ -83,9 +84,9 @@ export function useTypewriter(target: string, initial: string, resetKey: string)
   const targetRef = useRef(target);
   targetRef.current = target;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restart only for a new file (resetKey), not when `initial` changes under it
   useEffect(() => {
     setState({ text: initial, caret: 0 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
   useEffect(() => {

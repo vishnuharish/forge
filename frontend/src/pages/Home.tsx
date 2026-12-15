@@ -1,6 +1,6 @@
+import { ArrowUp, Loader2, Settings, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUp, Loader2, Settings, Trash2 } from "lucide-react";
 import Logo from "../components/Logo";
 import { api, type Project } from "../lib/api";
 
@@ -19,7 +19,10 @@ export default function Home() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.listProjects().then(setProjects).catch(() => setError("Backend not reachable on :8000"));
+    api
+      .listProjects()
+      .then(setProjects)
+      .catch(() => setError("Backend not reachable on :8000"));
   }, []);
 
   const create = async (text: string) => {
@@ -60,6 +63,7 @@ export default function Home() {
 
         <div className="mt-10 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3 text-left shadow-2xl shadow-indigo-950/40 backdrop-blur focus-within:border-zinc-600">
           <textarea
+            // biome-ignore lint/a11y/noAutofocus: typing a prompt is the only thing to do on this page
             autoFocus
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -107,30 +111,37 @@ export default function Home() {
           <h2 className="mb-4 text-sm font-medium text-zinc-400">Your projects</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => (
-              <div
-                key={p.id}
-                className="group relative rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 hover:border-zinc-600"
-              >
-                <Link to={`/projects/${p.id}`} className="block">
-                  <h3 className="font-medium">{p.name}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{p.description || "No description"}</p>
-                  <p className="mt-3 text-xs text-zinc-600">
-                    Updated {new Date(/(Z|[+-]\d\d:?\d\d)$/.test(p.updated_at) ? p.updated_at : p.updated_at + "Z").toLocaleString()}
-                  </p>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => remove(p.id)}
-                  title="Delete project"
-                  className="absolute top-3 right-3 rounded p-1 text-zinc-600 opacity-0 hover:bg-zinc-800 hover:text-red-400 group-hover:opacity-100"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
+              <ProjectCard key={p.id} project={p} onDelete={() => remove(p.id)} />
             ))}
           </div>
         </section>
       )}
     </div>
   );
+}
+
+function ProjectCard({ project, onDelete }: { project: Project; onDelete: () => void }) {
+  return (
+    <div className="group relative rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 hover:border-zinc-600">
+      <Link to={`/projects/${project.id}`} className="block">
+        <h3 className="font-medium">{project.name}</h3>
+        <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{project.description || "No description"}</p>
+        <p className="mt-3 text-xs text-zinc-600">Updated {localTime(project.updated_at)}</p>
+      </Link>
+      <button
+        type="button"
+        onClick={onDelete}
+        title="Delete project"
+        className="absolute top-3 right-3 rounded p-1 text-zinc-600 opacity-0 hover:bg-zinc-800 hover:text-red-400 group-hover:opacity-100"
+      >
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+/** SQLite gives timestamps back without a zone; they are UTC, so read them as UTC. */
+function localTime(timestamp: string): string {
+  const withZone = /(Z|[+-]\d\d:?\d\d)$/.test(timestamp) ? timestamp : `${timestamp}Z`;
+  return new Date(withZone).toLocaleString();
 }

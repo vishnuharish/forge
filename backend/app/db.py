@@ -1,3 +1,5 @@
+"""The database engine and the runtime settings stored in it."""
+
 from collections.abc import Iterator
 
 from sqlmodel import Session, SQLModel, create_engine, select
@@ -24,25 +26,27 @@ def engine():
 
 
 def init_db() -> None:
+    """Create missing tables at startup (new tables need no migration)."""
     SQLModel.metadata.create_all(engine())
 
 
 def get_session() -> Iterator[Session]:
+    """A session per request (FastAPI dependency)."""
     with Session(engine()) as session:
         yield session
 
 
-# ---- runtime settings (editable from the UI, defaults from .env) ----
-
 def _defaults() -> dict[str, str]:
-    s = get_settings()
-    d = {f"model.{a}": s.agent_default(a) for a in AGENTS}
-    d["ollama_base_url"] = s.ollama_base_url
-    d["openai_compatible_base_url"] = s.openai_compatible_base_url
-    return d
+    """The settings the Settings page can change, with their values from backend/.env."""
+    settings = get_settings()
+    defaults = {f"model.{agent}": settings.agent_default(agent) for agent in AGENTS}
+    defaults["ollama_base_url"] = settings.ollama_base_url
+    defaults["openai_compatible_base_url"] = settings.openai_compatible_base_url
+    return defaults
 
 
 def load_runtime_settings() -> dict[str, str]:
+    """The defaults, overridden by what was saved from the Settings page."""
     values = _defaults()
     with Session(engine()) as session:
         for row in session.exec(select(SettingKV)).all():
@@ -52,6 +56,7 @@ def load_runtime_settings() -> dict[str, str]:
 
 
 def save_runtime_settings(updates: dict[str, str]) -> dict[str, str]:
+    """Save the known keys (others are ignored) and return all settings as they now are."""
     allowed = _defaults().keys()
     with Session(engine()) as session:
         for key, value in updates.items():

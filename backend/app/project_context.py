@@ -7,9 +7,11 @@ accounts and transactions, not to-do items).
 """
 
 import logging
-from datetime import datetime, timezone
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from typing import Any
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from .db import engine
 from .models import Message, ProjectSpec
@@ -24,8 +26,9 @@ MAX_REQUEST_CHARS = 300
 def _backfill_spec(session: Session, project_id: str) -> str:
     """Projects built before specs were stored: recover the spec from the Planner's event."""
     rows = session.exec(
-        select(Message).where(Message.project_id == project_id, Message.role == "assistant")
-        .order_by(Message.id.desc())
+        select(Message)
+        .where(Message.project_id == project_id, Message.role == "assistant")
+        .order_by(col(Message.id).desc())
     ).all()
     for msg in rows:  # newest first: a later "new app" rebuild replaces the old spec
         for ev in msg.events or []:
@@ -65,7 +68,7 @@ def render(row: ProjectSpec | None) -> str:
     return "\n\n".join(parts)
 
 
-def record_run(project_id: str, request: str, state: dict) -> None:
+def record_run(project_id: str, request: str, state: Mapping[str, Any]) -> None:
     """After a run: store a new app's spec, or add an edit's request to the change list."""
     intent = state.get("intent")
     with Session(engine()) as session:
@@ -73,20 +76,24 @@ def record_run(project_id: str, request: str, state: dict) -> None:
         if intent == "new_app" and state.get("spec"):
             row.spec, row.changes = state["spec"], []  # a rebuild starts a fresh history
         elif intent == "edit" and state.get("written_files"):
-            row.changes = [*row.changes, {  # a new list, so SQLAlchemy sees the change
-                "request": request,
-                "files": state["written_files"],
-                "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            }]
+            row.changes = [
+                *row.changes,
+                {  # a new list, so SQLAlchemy sees the change
+                    "request": request,
+                    "files": state["written_files"],
+                    "at": datetime.now(UTC).isoformat(timespec="seconds"),
+                },
+            ]
         else:
             return  # questions, and edits that changed nothing, aren't recorded
-        row.updated_at = datetime.now(timezone.utc)
+        row.updated_at = datetime.now(UTC)
         session.add(row)
         session.commit()
     log.info("project context updated (%s)", "new spec" if intent == "new_app" else "change added")
 
 
 def delete(session: Session, project_id: str) -> None:
+    """Remove the project's context as part of deleting the project (caller commits)."""
     row = session.get(ProjectSpec, project_id)
     if row:
         session.delete(row)
