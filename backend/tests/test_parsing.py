@@ -69,3 +69,17 @@ def test_model_spec():
     assert not parse_model_spec("anthropic:claude-sonnet-5-5").is_local
     with pytest.raises(ValueError):
         parse_model_spec("gpt4")
+
+
+def test_brackets_inside_strings_do_not_end_the_json():
+    text = 'Plan: {"purpose": "show {total} and \\"[x]\\"", "files": [],} done'
+    assert extract_json(text) == {"purpose": 'show {total} and "[x]"', "files": []}
+
+
+def test_a_bare_array_is_found_when_there_is_no_object():
+    text = 'Files: ["src/App.tsx", "src/types.ts",] ok'
+    assert extract_json(text) == ["src/App.tsx", "src/types.ts"]
+
+
+def test_a_broken_object_falls_back_to_an_array():
+    assert extract_json('{"a": oops} then ["src/App.tsx"]') == ["src/App.tsx"]

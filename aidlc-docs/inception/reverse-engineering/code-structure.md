@@ -29,7 +29,12 @@
 | `agents/common.py` | Model lookup, emit, `run_llm` streaming, prompt loading |
 | `agents/prompts/*.md` | System prompts per agent + shared `style.md` |
 | `llm/providers.py` | `ModelSpec`, `get_chat_model`, model listing/testing |
-| `llm/parsing.py` | Lenient parsing of `<file>`, `<edit>` SEARCH/REPLACE, `<dependency>`, `<delete>`, JSON |
+| `llm/parsing/` | Package; `from app.llm.parsing import …` gives its public API |
+| `llm/parsing/cleanup.py` | Thinking blocks, code fences, paths |
+| `llm/parsing/files.py` | `<file>`, `<dependency>`, `<delete>` blocks |
+| `llm/parsing/edits.py` | `<edit>` SEARCH/REPLACE blocks and applying them |
+| `llm/parsing/streaming.py` | The block being written now (live typing) |
+| `llm/parsing/json_output.py` | JSON in a reply |
 | `runtime/workspace.py` | Path-sandboxed file I/O, protected files, prompt snapshots |
 | `runtime/builder.py` | `tsc` + `vite build`, error parsing, error formatting with code frames |
 | `runtime/preview.py` | Per-project Vite dev server, port allocation, idle reaper |

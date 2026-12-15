@@ -20,7 +20,7 @@
 | Live streamer | `agents/live.py` | Live-typing events |
 | Prompts | `agents/prompts/` | router, planner, architect, coder, coder_edit, fixer, responder, style |
 | Providers | `llm/providers.py` | Model construction/listing |
-| Parsing | `llm/parsing.py` | Lenient output parsing, diff application |
+| Parsing | `llm/parsing/` (package) | Lenient output parsing, diff application |
 | Workspace | `runtime/workspace.py` | Sandboxed FS |
 | Builder | `runtime/builder.py` | tsc / vite build checks |
 | Preview manager | `runtime/preview.py` | Dev servers |
@@ -40,7 +40,7 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 | `test_edits.py` | 13 | SEARCH/REPLACE application, fallback |
 | `test_graph.py` | 10 | Whole graph with fake LLMs: routing, fix loop, diff fallback |
 | `test_workspace.py` | 10 | Path sandboxing, protected files |
-| `test_parsing.py` | 9 | File/JSON parsing tolerance |
+| `test_parsing.py` | 12 | File/JSON parsing tolerance |
 | `test_project_context.py` | 5 | Spec storage and rendering |
 | `test_preferences.py` | 11 | Preferences API, races with delete, delete cleanup |
 | `test_run_mode.py` | 6 | Run mode read at start, sent in events |
@@ -60,4 +60,4 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 ## Totals
 - Backend source files: ~30 Python modules, 8 prompts
 - Frontend source files: 14 TS/TSX
-- Tests: 201 backend test cases, 93% line coverage (61 at baseline, +51 in `import-contracts`, +89 in US-6.1 and US-7.1 so far) and 25 frontend (Vitest, since US-7.1 R5)
+- Tests: 204 backend test cases, 93% line coverage (61 at baseline, +51 in `import-contracts`, +92 in US-6.1 and US-7.1 so far) and 25 frontend (Vitest, since US-7.1 R5)

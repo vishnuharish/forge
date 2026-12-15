@@ -465,3 +465,17 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R10 review
 
 ---
+
+## R11 LLM layer cleanup
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `llm/parsing.py` (298 lines) became the package `llm/parsing/`: `cleanup.py`, `files.py`, `edits.py`, `streaming.py`, `json_output.py`; `__init__.py` re-exports the same public API, so no caller changed. The old `_add_imports` alias is gone (no users); `_clean_path` became `clean_path` (shared by two modules). AST comparison: nothing else missing, added or changed. Then one readability change: the bracket scanner in `extract_json` became `_first_balanced`; old and new `extract_json` give the same result on 7 sample inputs, and 3 new tests cover strings with brackets, bare arrays and the object-to-array fallback. `scripts/check.sh` passes, 204 tests.
+**Context**: CONSTRUCTION - R11 (US-7.1)
+
+---
+## R11 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no issues.
+**Context**: CONSTRUCTION - R11 review
+
+---
