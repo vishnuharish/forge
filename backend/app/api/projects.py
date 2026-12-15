@@ -4,9 +4,10 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, delete, select
 
-from .. import project_context
+from .. import preferences, project_context
 from ..db import get_session
 from ..models import Message, Project
 from ..runtime import history
@@ -25,6 +26,10 @@ class ProjectCreate(BaseModel):
 class FileWrite(BaseModel):
     path: str
     content: str
+
+
+class PreferencesUpdate(BaseModel):
+    human_imitation: bool
 
 
 def _name_from_prompt(prompt: str) -> str:
@@ -77,6 +82,7 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
     Workspace(project_id).delete()
     session.exec(delete(Message).where(Message.project_id == project_id))
     project_context.delete(session, project_id)
+    preferences.delete(session, project_id)
     session.delete(project)
     session.commit()
     return {"ok": True}
@@ -135,6 +141,30 @@ def get_spec(project_id: str, session: Session = Depends(get_session)):
     _get_project(session, project_id)
     row = project_context.load(project_id)
     return {"spec": row.spec, "changes": row.changes, "updated_at": row.updated_at}
+
+
+@router.get("/{project_id}/preferences")
+def get_preferences(project_id: str, session: Session = Depends(get_session)):
+    _get_project(session, project_id)
+    return {"human_imitation": preferences.load(project_id).human_imitation}
+
+
+@router.put("/{project_id}/preferences")
+def put_preferences(project_id: str, body: PreferencesUpdate, session: Session = Depends(get_session)):
+    """Saved now; a build already running keeps the mode it started with."""
+    _get_project(session, project_id)
+    try:
+        row = preferences.save(session, project_id, human_imitation=body.human_imitation)
+    except IntegrityError as e:  # the project was deleted while we were saving
+        raise HTTPException(404, "project not found") from e
+    # SQLite does not enforce the foreign key: a save that landed just after a delete would
+    # leave a row behind, so check again and clean up.
+    session.expire_all()
+    if session.get(Project, project_id) is None:
+        preferences.delete(session, project_id)
+        session.commit()
+        raise HTTPException(404, "project not found")
+    return {"human_imitation": row.human_imitation}
 
 
 # ---------- preview ----------

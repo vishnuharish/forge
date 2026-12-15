@@ -14,7 +14,7 @@ If the code-review subagent cannot be started, stop and ask the user to start it
 - [x] **T0** Stories, US-6.1 answers, requirements, workflow plan, this task list (docs only)
 
 ## US-6.1 Human imitation toggle
-- [ ] **H1 Setting storage and API (U4)**: `ProjectPreferences` table; `GET/PUT /api/projects/{id}/preferences`; removed when the project is deleted. API tests with FastAPI's `TestClient`. (FR-8.1)
+- [x] **H1 Setting storage and API (U4)**: `ProjectPreferences` table; `GET/PUT /api/projects/{id}/preferences`; removed when the project is deleted. API tests with FastAPI's `TestClient`. (FR-8.1)
 - [ ] **H2 Run mode plumbing (U4 + U1)**: `chat._execute` reads the setting at run start and passes it to `run_build`; the run's config carries it, with a helper `human_imitation(config)` in `agents/common.py`; the run logs its mode and sends it in `run_started` and `run_state`. Tests: the flag reaches the nodes; the events carry the mode. (FR-8.2)
 - [ ] **H3 Live typing off (U1)**: Coder and Fixer use a silent streamer when off. Graph tests: on → `file_start`/`file_stream`; off → none, but the same `file_written` events. (FR-8.3, FR-8.5)
 - [ ] **H4 Grouped commits off (U1 + U3)**: per-file commits only when on; when off, one coder commit ("Build: …" / "Edit: …") and one per fix round; "Remove files…", "Fix imports" and reverts unchanged. Graph tests on a git-initialised workspace check the commit messages in both modes, including an edit that deletes a file. (FR-8.4)

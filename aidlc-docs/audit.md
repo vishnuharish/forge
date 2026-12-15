@@ -176,3 +176,20 @@ Updated build-and-test instructions, requirement statuses, state, code-structure
 **Context**: CONSTRUCTION - T0 review
 
 ---
+
+## H1 Setting storage and API
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Added the `ProjectPreferences` table (`human_imitation`, default on), `app/preferences.py` (load with defaults, save, delete) and `GET/PUT /api/projects/{id}/preferences`; deleting a project deletes its preferences. New `tests/test_preferences.py` (8 tests, FastAPI `TestClient` on the projects router). Full suite: 120 passed.
+**Context**: CONSTRUCTION - H1 (FR-8.1)
+
+---
+
+## H1 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 2 issues, both fixed:
+1. Two quick toggles on a project with no saved row could both insert, and the second returned a 500. `save()` now retries as an update after a primary-key conflict.
+2. A save racing a project delete could leave an orphan row (SQLite) or return a 500 (Postgres). The save now uses the request's session, a conflict becomes a 404, and the endpoint checks the project again after saving and removes the row if it is gone. Two tests cover these paths.
+**Context**: CONSTRUCTION - H1 review
+
+---

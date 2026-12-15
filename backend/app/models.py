@@ -48,3 +48,17 @@ class ProjectSpec(SQLModel, table=True):
     # [{"request": str, "files": [str], "at": iso time}], oldest first
     changes: list = Field(default_factory=list, sa_column=Column(JSON))
     updated_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
+
+
+class ProjectPreferences(SQLModel, table=True):
+    """How the user wants the agents to work on a project, set from the project page.
+
+    A table of its own, like `ProjectSpec`, so existing databases get it from create_all.
+    A project without a row uses the defaults below.
+    """
+
+    project_id: str = Field(primary_key=True, foreign_key="project.id")
+    # On: code is typed live and committed file by file, like a person would.
+    # Off: files appear when written, with one commit per build and per fix round.
+    human_imitation: bool = True
+    updated_at: datetime = Field(default_factory=_now, sa_type=DateTime(timezone=True))
