@@ -505,3 +505,16 @@ Tests were added for each.
 **Timestamp**: 2026-12-15T00:00:00Z
 **AI Response**: The code-review subagent found 1 issue, fixed here: a run that failed or was stopped before its first agent step (saved timeline `[run_started, error]`) drew nothing, so the run id was missing exactly where it is most needed. The timeline now shows "run <id>" on its own when a saved run has no steps; live, the chat keeps its "Starting agents…" line. There is no component-render test setup (Vitest runs without a DOM), so this is covered by the manual check in R19. `scripts/check.sh` passes.
 **Context**: CONSTRUCTION - R13 review
+
+---
+## R14 Frontend components
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `CodeView.tsx` (348 lines) is now a 41-line layout over `components/code/`: `FileTree.tsx` (tree items), `fileTree.ts` (`buildTree`, pure), `useOpenFile.ts` (the selected file's text, the dirty flag, the reload on rewrite, Save with the on-disk check, and opening another file with the discard prompt), `FileEditor.tsx` (header, Save, Ctrl+S, Monaco), `LiveEditor.tsx` (typing replay) and `HistoryPanel.tsx`; `languages.ts` holds the language map and the editor options both editors shared. `AgentTimeline.tsx` (234 lines) is now a 70-line shell over `components/timeline/`: `steps.ts` (`Step`, `buildSteps`, `runIdOf`) and `StepRow.tsx` (split into `FileList`, `ErrorList`, `Notes`). Code moved unchanged apart from those extractions; behaviour is the same (same editor options, same prompts, same effects and dependencies). New tests: `buildTree` order and nesting, `languageOf`; the timeline test moved to `timeline/steps.test.ts`. `scripts/check.sh` and `npm run build` pass, 30 frontend tests.
+**Context**: CONSTRUCTION - R14 (US-7.1)
+
+---
+## R14 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no issues.
+**Context**: CONSTRUCTION - R14 review

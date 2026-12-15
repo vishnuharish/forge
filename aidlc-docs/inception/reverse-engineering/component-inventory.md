@@ -32,7 +32,7 @@
 | Persistence | `db.py`, `models.py` | SQLModel |
 
 ## Frontend Components
-Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, `CodeView`, `PreviewFrame`, `SpecView`, `Logo`. Lib: `api`, `useChat`, `chatEvents`, `store`, `useTypewriter`.
+Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline` (with `timeline/`: `steps`, `StepRow`), `CodeView` (with `code/`: `FileTree`, `FileEditor`, `LiveEditor`, `HistoryPanel`, `useOpenFile`, `fileTree`, `languages`), `PreviewFrame`, `SpecView`, `Logo`. Lib: `api`, `useChat`, `chatEvents`, `store`, `useTypewriter`.
 
 ## Test Components
 | File | Test functions | Covers |
@@ -60,4 +60,4 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 ## Totals
 - Backend source files: ~30 Python modules, 8 prompts
 - Frontend source files: 14 TS/TSX
-- Tests: 209 backend test cases, 93% line coverage (61 at baseline, +51 in `import-contracts`, +97 in US-6.1 and US-7.1 so far) and 28 frontend (Vitest, since US-7.1 R5)
+- Tests: 209 backend test cases, 93% line coverage (61 at baseline, +51 in `import-contracts`, +97 in US-6.1 and US-7.1 so far) and 30 frontend (Vitest, since US-7.1 R5)

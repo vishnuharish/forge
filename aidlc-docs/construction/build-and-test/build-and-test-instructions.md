@@ -35,7 +35,7 @@ Expected: 209 tests pass (verified 2026-12-15, US-7.1 R13). `scripts/check.sh` a
 ```bash
 cd frontend && npm test
 ```
-Expected: 28 tests pass (verified 2026-12-15, US-7.1 R13): `chatEvents.test.ts` (how each server event changes the chat and the workspace), `AgentTimeline.test.ts` (steps and the run id), `store.test.ts`, `useTypewriter.test.ts` (`typeStep`). No browser or backend needed.
+Expected: 30 tests pass (verified 2026-12-15, US-7.1 R14): `chatEvents.test.ts` (how each server event changes the chat and the workspace), `timeline/steps.test.ts` (steps and the run id), `code/fileTree.test.ts`, `code/languages.test.ts`, `store.test.ts`, `useTypewriter.test.ts` (`typeStep`). No browser or backend needed.
 
 ## Manual Integration Test
 1. Start backend and frontend; open **Models** and click *Test* for each agent's model.

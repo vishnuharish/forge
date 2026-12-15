@@ -57,8 +57,10 @@
 | `pages/Home.tsx` | Prompt box, project list |
 | `pages/Project.tsx` | Resizable chat / preview-code-spec layout, follow-agents mode |
 | `pages/Settings.tsx` | Per-agent models, server URLs, test model |
-| `components/ChatPanel.tsx`, `AgentTimeline.tsx` | Messages and agent event timeline |
-| `components/CodeView.tsx` | File tree, Monaco editor, live typing, history tab |
+| `components/ChatPanel.tsx`, `AgentTimeline.tsx` | Messages and agent event timeline (shell and run id) |
+| `components/timeline/` | `steps.ts` (events → one step per agent, run id), `StepRow.tsx` (a step: files, build errors, notes) |
+| `components/CodeView.tsx` | Code tab layout: tree and history left, editor or live editor right |
+| `components/code/` | `FileTree`, `FileEditor` (+ `useOpenFile`: load, dirty, save with the on-disk check), `LiveEditor` (typing), `HistoryPanel`, `fileTree.ts`, `languages.ts` |
 | `components/PreviewFrame.tsx` | Preview iframe, desktop/mobile, status polling |
 | `components/SpecView.tsx` | Stored spec and change list |
 | `lib/api.ts` | Typed REST client + `AgentEvent` union |

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AgentEvent } from "../lib/api";
-import { buildSteps, runIdOf } from "./AgentTimeline";
+import type { AgentEvent } from "../../lib/api";
+import { buildSteps, runIdOf } from "./steps";
 
 describe("runIdOf", () => {
   it("reads the id from the event that opened the timeline", () => {

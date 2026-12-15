@@ -2,7 +2,8 @@ import { ArrowUp, Loader2, Square, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import type { useChat } from "../lib/useChat";
-import AgentTimeline, { buildSteps } from "./AgentTimeline";
+import AgentTimeline from "./AgentTimeline";
+import { buildSteps } from "./timeline/steps";
 
 type Chat = ReturnType<typeof useChat>;
 
