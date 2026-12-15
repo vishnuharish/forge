@@ -42,6 +42,12 @@ def get_runtime(config: RunnableConfig) -> dict[str, str]:
     return _conf(config).get("runtime") or {}
 
 
+def human_imitation(config: RunnableConfig) -> bool:
+    """On (the default): the Coder and Fixer type code live and commit file by file.
+    Off: files appear when written, with one commit per build and per fix round."""
+    return bool(_conf(config).get("human_imitation", True))
+
+
 def agent_spec(config: RunnableConfig, agent: str) -> ModelSpec:
     runtime = get_runtime(config)
     return parse_model_spec(runtime.get(f"model.{agent}") or runtime.get("model.coder", ""))

@@ -113,3 +113,35 @@ def test_a_save_racing_a_delete_leaves_nothing_behind(client, project_id, monkey
     assert r.status_code == 404
     with Session(engine()) as s:
         assert s.get(ProjectPreferences, project_id) is None
+
+
+def test_delete_retries_when_a_save_lands_mid_delete(client, project_id):
+    """Postgres rejects the first commit (a new preferences row points at the project); the
+    delete removes that row too and succeeds."""
+    from sqlalchemy.exc import IntegrityError
+
+    from app.db import get_session
+
+    class RaceSession(Session):
+        commits = 0
+
+        def commit(self):
+            RaceSession.commits += 1
+            if RaceSession.commits == 1:
+                self.rollback()  # release SQLite's write lock, as the failed commit would
+                with Session(engine()) as other:  # the save that slipped in
+                    other.add(ProjectPreferences(project_id=project_id, human_imitation=False))
+                    other.commit()
+                raise IntegrityError("DELETE project", {}, Exception("fk violation"))
+            super().commit()
+
+    def race_session():
+        with RaceSession(engine()) as s:
+            yield s
+
+    client.app.dependency_overrides[get_session] = race_session
+    assert client.delete(f"/api/projects/{project_id}").json() == {"ok": True}
+    assert RaceSession.commits == 2
+    with Session(engine()) as s:
+        assert s.get(ProjectPreferences, project_id) is None
+        assert s.get(Project, project_id) is None

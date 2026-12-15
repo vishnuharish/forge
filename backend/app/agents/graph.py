@@ -66,10 +66,15 @@ async def run_build(
     models: dict | None = None,
     *,
     project_context: str = "",
+    human_imitation: bool = True,
 ) -> BuildState:
-    """Run the full agent pipeline for one user message."""
+    """Run the full agent pipeline for one user message.
+
+    `human_imitation` is the project's setting as read when the run started; the whole run
+    keeps it (see `common.human_imitation`)."""
     config: RunnableConfig = {
-        "configurable": {"emit": emit, "runtime": runtime, "models": models or {}},
+        "configurable": {"emit": emit, "runtime": runtime, "models": models or {},
+                         "human_imitation": human_imitation},
         "recursion_limit": 40,
     }
     state: BuildState = {"project_id": project_id, "user_message": message, "history": history,

@@ -193,3 +193,22 @@ Updated build-and-test instructions, requirement statuses, state, code-structure
 **Context**: CONSTRUCTION - H1 review
 
 ---
+
+## H2 Run mode plumbing
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `chat._execute` reads the project's `human_imitation` once when a run starts, keeps it on `ProjectRun`, logs "human imitation: on/off", sends it in `run_started` and in `run_state` (new `ProjectRun.state_event()`), and passes it to `run_build`, which puts it in the run config. Agents read it with `common.human_imitation(config)` (default on). Nothing changes behaviour yet; H3 and H4 use it. New `tests/test_run_mode.py` (8 tests), including a toggle flipped mid-run that only affects the next run. Full suite: 129 passed.
+**Context**: CONSTRUCTION - H2 (FR-8.2)
+
+---
+
+## H2 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 3 issues, all fixed:
+1. A database error while reading the setting would kill the run with no reply and no `done` event. `_read_mode` now logs the error and falls back to on.
+2. A client reconnecting between `create_task` and the task starting got the previous run's mode and events. The new `start_run` resets the run and reads the mode before creating the task.
+3. (From H1) On Postgres, a preferences save landing mid-delete made `DELETE /api/projects/{id}` fail on the foreign key. The delete now rolls back, removes the new row and retries once.
+Tests were added for each.
+**Context**: CONSTRUCTION - H2 review
+
+---

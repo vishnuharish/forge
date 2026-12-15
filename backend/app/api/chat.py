@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 from ..agents.graph import run_build
 from ..db import engine, load_runtime_settings
 from ..logging_setup import current_project
-from .. import project_context
+from .. import preferences, project_context
 from ..models import Message, Project
 from .projects import touch_project
 
@@ -27,10 +27,16 @@ class ProjectRun:
     task: asyncio.Task | None = None
     events: list[dict] = field(default_factory=list)  # non-token events of the current run
     partial_reply: str = ""
+    human_imitation: bool = True  # the mode of the current (or last) run, read when it started
 
     @property
     def running(self) -> bool:
         return self.task is not None and not self.task.done()
+
+    def state_event(self) -> dict:
+        """What a client that (re)connects during a run needs to catch up."""
+        return {"type": "run_state", "running": True, "events": self.events,
+                "partial_reply": self.partial_reply, "human_imitation": self.human_imitation}
 
     async def broadcast(self, event: dict) -> None:
         dead = []
@@ -53,13 +59,31 @@ def _history(session: Session, project_id: str) -> list[dict]:
     return [{"role": m.role, "content": m.content} for m in rows]
 
 
+def _read_mode(project_id: str) -> bool:
+    """The project's human imitation setting; on if it cannot be read, so the run still goes."""
+    try:
+        return preferences.load(project_id).human_imitation
+    except Exception:  # noqa: BLE001 - any database error; the default is a safe mode
+        log.exception("could not read the project's preferences; using human imitation on")
+        return True
+
+
+def start_run(project_id: str, run: ProjectRun, content: str) -> asyncio.Task:
+    """Reset the run and read its mode before the task exists, so a client that connects
+    while the task is starting gets this run's mode and events, not the previous run's.
+    The mode is read once: toggling the setting during the run affects the next one."""
+    run.events, run.partial_reply = [], ""
+    run.human_imitation = _read_mode(project_id)
+    run.task = asyncio.create_task(_execute(project_id, run, content))
+    return run.task
+
+
 async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
     with Session(engine()) as session:
         history = _history(session, project_id)
         session.add(Message(project_id=project_id, role="user", content=content))
         session.commit()
 
-    run.events, run.partial_reply = [], ""
     current_project.set(project_id)  # tags every log line of this run (and its child tasks)
     runtime = load_runtime_settings()
     run_start = time.monotonic()
@@ -67,6 +91,7 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
     models = ", ".join(f"{k[6:]}={v}" for k, v in runtime.items() if k.startswith("model."))
     log.info("run started: %r", content[:200])
     log.info("models: %s", models)
+    log.info("human imitation: %s", "on" if run.human_imitation else "off")
 
     def log_event(event: dict) -> None:
         kind, agent = event["type"], event.get("agent", "")
@@ -111,13 +136,13 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
                               if event["type"] in ("file_start", "file_written") else event)
         await run.broadcast(event)
 
-    await run.broadcast({"type": "run_started"})
+    await run.broadcast({"type": "run_started", "human_imitation": run.human_imitation})
     reply, status = "", "ok"
     try:
         context = project_context.render(project_context.load(project_id))
         log.info("project context: %d chars", len(context))
         state = await run_build(project_id, content, history, emit, runtime,
-                                project_context=context)
+                                project_context=context, human_imitation=run.human_imitation)
         reply = state.get("reply", "")
         project_context.record_run(project_id, content, state)
     except asyncio.CancelledError:
@@ -153,8 +178,7 @@ async def chat_ws(ws: WebSocket, project_id: str):
     run = hub.setdefault(project_id, ProjectRun())
     run.subscribers.add(ws)
     if run.running:
-        await ws.send_json({"type": "run_state", "running": True, "events": run.events,
-                            "partial_reply": run.partial_reply})
+        await ws.send_json(run.state_event())
     try:
         while True:
             data = await ws.receive_json()
@@ -165,7 +189,7 @@ async def chat_ws(ws: WebSocket, project_id: str):
                 if run.running:
                     await ws.send_json({"type": "error", "message": "A build is already running."})
                     continue
-                run.task = asyncio.create_task(_execute(project_id, run, content))
+                start_run(project_id, run, content)
             elif data.get("type") == "stop" and run.running:
                 run.task.cancel()
     except WebSocketDisconnect:

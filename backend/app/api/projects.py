@@ -80,11 +80,21 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
     project = _get_project(session, project_id)
     await preview_manager.stop(project_id)
     Workspace(project_id).delete()
-    session.exec(delete(Message).where(Message.project_id == project_id))
-    project_context.delete(session, project_id)
-    preferences.delete(session, project_id)
-    session.delete(project)
-    session.commit()
+    for attempt in range(2):
+        session.exec(delete(Message).where(Message.project_id == project_id))
+        project_context.delete(session, project_id)
+        preferences.delete(session, project_id)
+        session.delete(project)
+        try:
+            session.commit()
+            break
+        except IntegrityError:
+            # A preferences save landed between our delete and the project's (Postgres checks
+            # the foreign key): remove that row too and try again.
+            session.rollback()
+            if attempt:
+                raise
+            project = _get_project(session, project_id)
     return {"ok": True}
 
 
