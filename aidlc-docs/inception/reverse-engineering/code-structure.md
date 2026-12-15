@@ -32,7 +32,12 @@
 | `runtime/builder.py` | `tsc` + `vite build`, error parsing, error formatting with code frames |
 | `runtime/preview.py` | Per-project Vite dev server, port allocation, idle reaper |
 | `runtime/history.py` | Git init/commit/log, human-style commit messages |
-| `runtime/imports.py` | Export analysis, import parsing, exports manifest, automatic import fixes, missing-module notes (cycle `import-contracts`) |
+| `runtime/imports/` | Package; `from app.runtime.imports import …` gives its public API |
+| `runtime/imports/exports.py` | What a file exports, where an import points, the exports manifest for prompts |
+| `runtime/imports/statements.py` | Parsing and rewriting import statements |
+| `runtime/imports/rules.py` | One fix per kind of build error (TS1361, TS2304/TS2552, TS2613/TS2614) |
+| `runtime/imports/missing_modules.py` | Imports of project files that do not exist (TS2307): repoint, or a note for the Fixer |
+| `runtime/imports/autofix.py` | Applies the rules to a build's errors |
 | `api/projects.py` | Projects, files, history, spec, preview REST |
 | `api/chat.py` | WebSocket run hub (`ProjectRun`) |
 | `api/settings.py` | Settings and models REST |

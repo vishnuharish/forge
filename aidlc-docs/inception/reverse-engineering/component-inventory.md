@@ -25,7 +25,7 @@
 | Builder | `runtime/builder.py` | tsc / vite build checks |
 | Preview manager | `runtime/preview.py` | Dev servers |
 | History | `runtime/history.py` | Git |
-| Imports | `runtime/imports.py` | Exports manifest, automatic import fixes |
+| Imports | `runtime/imports/` (package) | Exports manifest, automatic import fixes, missing-module notes |
 | Project context | `project_context.py` | Spec memory |
 | Preferences | `preferences.py` | Per-project human imitation setting |
 | API | `api/projects.py`, `api/chat.py`, `api/settings.py` | HTTP/WS |

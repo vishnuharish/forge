@@ -409,3 +409,17 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R6b review
 
 ---
+
+## R7 Split runtime/imports.py
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `runtime/imports.py` (633 lines) became the package `runtime/imports/`: `exports.py` (122), `statements.py` (78), `rules.py` (277), `missing_modules.py` (116), `autofix.py` (57), and `__init__.py` re-exporting the same public API, so no caller changed. Code moved only: an AST comparison of every top-level definition before and after shows none missing, added or changed, apart from two helpers now shared between modules losing their underscore (`_replace_spans` → `replace_spans`, `_first_quoted` → `quoted_name`). ruff, mypy, 190 tests pass. Reverse-engineering docs and the coverage list updated.
+**Context**: CONSTRUCTION - R7 (US-7.1)
+
+---
+## R7 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no code issue; it warned that the new package was still untracked, so a commit of tracked files only would delete `imports.py` without adding the package. Committed with `git add -A` and checked that the commit holds all six new files.
+**Context**: CONSTRUCTION - R7 review
+
+---
