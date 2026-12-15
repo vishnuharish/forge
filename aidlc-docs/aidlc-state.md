@@ -52,7 +52,7 @@
 - [x] User Stories → E6 / US-6.1, E7 / US-7.1
 - [x] Requirements Analysis → `inception/requirements/human-imitation-questions.md`, `user-stories-6-7-requirements.md`
 - [x] Workflow Planning → `inception/plans/user-stories-6-7-workflow-plan.md`
-- [ ] Construction: T0, H1–H6, R1–R15, one commit per task, each reviewed first → `construction/plans/user-stories-6-7-tasks.md`
+- [ ] Construction: T0, H1–H6, R1–R19, one commit per task, each reviewed first → `construction/plans/user-stories-6-7-tasks.md`
 
 ## Backlog (candidate next cycles)
 | Item | Source | Status |
@@ -63,7 +63,7 @@
 | Frontend tests | Code quality assessment | Not started |
 | Tool-calling fixer (read files, run tsc) for when the fixer runs on Claude | `import-contracts` Q2 | Backlog |
 | US-6.1 Toggle human imitation for code generation and fixing | User request 2026-12-15 | Done (H1–H6, branch `feature/us-6.1-7.1`) |
-| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | In progress (R1–R4 done; R5–R15) |
+| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | In progress (R1–R4 done; R5–R19) |
 
 ## Next Step
 Task R5 of `user-stories-6-7`.

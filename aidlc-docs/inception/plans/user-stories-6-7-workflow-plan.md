@@ -7,7 +7,7 @@
 | Workflow Planning | ✅ This file | |
 | Application Design | Skip | No new units. US-6.1 adds one table and one endpoint inside U4. US-7.1 changes module layout inside units; that layout is recorded in the reverse-engineering docs at R15. |
 | Construction | Run | 22 small tasks, one commit each: `construction/plans/user-stories-6-7-tasks.md` |
-| Build and Test | Run | Inside each task, and in H6 / R15 |
+| Build and Test | Run | Inside each task, and in H6 / R19 |
 
 ## Order and Rules
 - **US-6.1 first:** it is smaller and already clarified, and the refactor then also covers its new code.

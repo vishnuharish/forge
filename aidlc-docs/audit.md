@@ -342,3 +342,11 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R4 review
 
 ---
+
+## US-7.1 scope check
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "does this user story covers all the logic which was written should be like a hand written code ?" — then, on the proposal to add four tasks: "yes"
+**AI Response**: The acceptance criteria covered it, but the tasks only reached the largest files. Added R15 unused code (vulture, knip), R16 backend readability pass over the modules no task covered, R17 frontend readability pass (incl. `Project.tsx`, `Settings.tsx`), R18 test helpers; closing task renumbered R19 and given a manual end-to-end check. New NFR-20 (every module gets a readability pass; no unused code).
+**Context**: CONSTRUCTION - US-7.1 plan change
+
+---
