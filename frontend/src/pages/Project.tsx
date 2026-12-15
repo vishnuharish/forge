@@ -173,7 +173,7 @@ function ProjectView({ id }: { id: string }) {
           <div className={tab === "preview" ? "h-full" : "hidden"}>
             <PreviewFrame projectId={id} status={preview} device={device} />
           </div>
-          {tab === "code" && <CodeView projectId={id} />}
+          {tab === "code" && <CodeView projectId={id} locked={chat.running} />}
           {tab === "spec" && <SpecView projectId={id} running={chat.running} />}
         </Panel>
       </Group>

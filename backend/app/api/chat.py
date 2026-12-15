@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass, field
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from .. import preferences, project_context
 from ..agents.graph import run_build
@@ -59,7 +59,7 @@ hub: dict[str, ProjectRun] = {}
 
 def _history(session: Session, project_id: str) -> list[dict]:
     rows = session.exec(
-        select(Message).where(Message.project_id == project_id).order_by(Message.id)
+        select(Message).where(Message.project_id == project_id).order_by(col(Message.id))
     ).all()
     return [{"role": m.role, "content": m.content} for m in rows]
 
@@ -211,7 +211,7 @@ async def chat_ws(ws: WebSocket, project_id: str):
                     await ws.send_json({"type": "error", "message": "A build is already running."})
                     continue
                 start_run(project_id, run, content)
-            elif data.get("type") == "stop" and run.running:
+            elif data.get("type") == "stop" and run.task and run.running:
                 run.task.cancel()
     except WebSocketDisconnect:
         pass

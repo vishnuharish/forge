@@ -37,6 +37,7 @@ The same in both modes:
 - **Incremental edits:** the coder changes only the lines it needs to, as SEARCH/REPLACE diffs. If a diff doesn't apply cleanly, the coder falls back to rewriting the whole file.
 - **Readable code:** shared style rules (`backend/app/agents/prompts/style.md`) in the Coder and Fixer prompts.
 - The build check, automatic import fixes and the fix loop, and the single commits for `Remove files that are no longer used`, `Fix imports`, reverted fix rounds and hand edits.
+- The code editor is read-only while a build runs, so a hand edit can't overwrite what the agents write.
 
 Small local models handle tool calling poorly, so the agents use plain-text formats (`<file>`, `<edit>`, JSON). The parser accepts common formatting mistakes such as code fences, missing closing tags and trailing commas.
 

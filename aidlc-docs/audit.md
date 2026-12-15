@@ -309,3 +309,20 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R2 review
 
 ---
+
+## R3 Python types
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Added `mypy` (dev dependency; config in `pyproject.toml`: `files = ["app"]`, pydantic plugin, `check_untyped_defs`, `warn_unused_ignores`, `no_implicit_optional`). Fixed all 13 errors: SQLModel columns in `order_by` / `where` wrapped in `col()`; `record_run` takes a `Mapping` (the run's `BuildState`); the stop message only cancels an existing task; the preview's readiness check skips a server with no port; the `import type` autofix rule keeps the moved name in a typed list instead of an optional. `uv run mypy` clean; ruff clean; 139 tests pass.
+**Context**: CONSTRUCTION - R3 (US-7.1)
+
+---
+
+## R3 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found nothing in the type fixes, and 2 issues in the US-6.1 code, fixed here:
+1. With human imitation off the editor stayed editable during a build, so saving a file the agents had just rewritten (the reload is skipped for a dirty buffer) overwrote their work. The editor is now read-only, with Save disabled, while any build runs (README updated).
+2. When one file of a level failed, the coder waited for every other file of that level (minutes each on a local model) before reporting it. `write_level` now cancels the rest on the first failure, waits until they have stopped, then raises it; the grouped commit still runs after. New test `test_a_failed_file_stops_the_rest_of_its_level` (140 tests). mypy, ruff and `npm run build` OK.
+**Context**: CONSTRUCTION - R3 review
+
+---

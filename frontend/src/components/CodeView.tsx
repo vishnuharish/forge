@@ -42,7 +42,9 @@ const LANG: Record<string, string> = {
   json: "json", css: "css", html: "html", md: "markdown",
 };
 
-export default function CodeView({ projectId }: { projectId: string }) {
+/** `locked`: a build is running. The agents may rewrite any file, so the editor is read-only
+ *  until it ends; saving a stale buffer would overwrite their work. */
+export default function CodeView({ projectId, locked = false }: { projectId: string; locked?: boolean }) {
   const { fileVersion, selectedFile, selectFile, liveFile } = useWorkspace();
   const [files, setFiles] = useState<string[]>([]);
   const [content, setContent] = useState("");
@@ -68,7 +70,7 @@ export default function CodeView({ projectId }: { projectId: string }) {
   }, [projectId, selectedFile, fileVersion]);
 
   const save = useCallback(async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || locked) return;
     try {
       await api.writeFile(projectId, selectedFile, content);
       setSaved(content);
@@ -76,7 +78,7 @@ export default function CodeView({ projectId }: { projectId: string }) {
     } catch (e) {
       setSaveError((e as Error).message);
     }
-  }, [projectId, selectedFile, content]);
+  }, [projectId, selectedFile, content, locked]);
 
   const tree = useMemo(() => buildTree(files), [files]);
   const ext = selectedFile?.split(".").pop() ?? "";
@@ -104,11 +106,12 @@ export default function CodeView({ projectId }: { projectId: string }) {
             {dirty && <span className="ml-1 text-amber-400">●</span>}
           </span>
           <div className="flex items-center gap-2">
+            {locked && <span className="text-zinc-500">Read-only while the agents work</span>}
             {saveError && <span className="text-red-400">{saveError}</span>}
             <button
               type="button"
               onClick={save}
-              disabled={!dirty}
+              disabled={!dirty || locked}
               className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-zinc-800 disabled:opacity-40"
             >
               <Save className="h-3.5 w-3.5" /> Save
@@ -131,7 +134,13 @@ export default function CodeView({ projectId }: { projectId: string }) {
               language={LANG[ext] ?? "plaintext"}
               value={content}
               onChange={(v) => setContent(v ?? "")}
-              options={{ minimap: { enabled: false }, fontSize: 13, scrollBeyondLastLine: false, tabSize: 2 }}
+              options={{
+                minimap: { enabled: false },
+                fontSize: 13,
+                scrollBeyondLastLine: false,
+                tabSize: 2,
+                readOnly: locked,
+              }}
             />
           )}
         </div>

@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, delete, select
+from sqlmodel import Session, col, delete, select
 
 from .. import preferences, project_context
 from ..db import get_session
@@ -49,7 +49,7 @@ def _get_project(session: Session, project_id: str) -> Project:
 
 @router.get("")
 def list_projects(session: Session = Depends(get_session)):
-    return session.exec(select(Project).order_by(Project.updated_at.desc())).all()
+    return session.exec(select(Project).order_by(col(Project.updated_at).desc())).all()
 
 
 @router.post("")
@@ -74,7 +74,7 @@ async def create_project(body: ProjectCreate, session: Session = Depends(get_ses
 def get_project(project_id: str, session: Session = Depends(get_session)):
     project = _get_project(session, project_id)
     messages = session.exec(
-        select(Message).where(Message.project_id == project_id).order_by(Message.id)
+        select(Message).where(Message.project_id == project_id).order_by(col(Message.id))
     ).all()
     return {"project": project, "messages": messages}
 
@@ -84,7 +84,7 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
     project = _get_project(session, project_id)
     await preview_manager.stop(project_id)
     for attempt in range(2):
-        session.exec(delete(Message).where(Message.project_id == project_id))
+        session.exec(delete(Message).where(col(Message.project_id) == project_id))
         project_context.delete(session, project_id)
         preferences.delete(session, project_id)
         session.delete(project)

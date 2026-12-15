@@ -7,9 +7,11 @@ accounts and transactions, not to-do items).
 """
 
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime
+from typing import Any
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from .db import engine
 from .models import Message, ProjectSpec
@@ -26,7 +28,7 @@ def _backfill_spec(session: Session, project_id: str) -> str:
     rows = session.exec(
         select(Message)
         .where(Message.project_id == project_id, Message.role == "assistant")
-        .order_by(Message.id.desc())
+        .order_by(col(Message.id).desc())
     ).all()
     for msg in rows:  # newest first: a later "new app" rebuild replaces the old spec
         for ev in msg.events or []:
@@ -66,7 +68,7 @@ def render(row: ProjectSpec | None) -> str:
     return "\n\n".join(parts)
 
 
-def record_run(project_id: str, request: str, state: dict) -> None:
+def record_run(project_id: str, request: str, state: Mapping[str, Any]) -> None:
     """After a run: store a new app's spec, or add an edit's request to the change list."""
     intent = state.get("intent")
     with Session(engine()) as session:

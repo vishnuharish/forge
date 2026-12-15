@@ -254,11 +254,14 @@ def fix_type_only_value_import(_ws: Workspace, _path: str, text: str, error: dic
         if not moved_default and item is None:
             continue
         # `import type { X }`: move X into a value import from the same module.
+        moved: list[ImportName] = []  # the named import that moves, if it is not the default
         if moved_default:
             s.default = None
         else:
+            assert item is not None  # checked above
             s.names.remove(item)
             item.is_type = False
+            moved = [item]
         value = next(
             (v for v in stmts if v.spec == s.spec and not v.type_only and not v.namespace), None
         )
@@ -269,7 +272,7 @@ def fix_type_only_value_import(_ws: Workspace, _path: str, text: str, error: dic
                 s.spec,
                 s.quote,
                 default=name if moved_default else None,
-                names=[] if moved_default else [item],
+                names=moved,
             )
             rest = s.render()
             new = f"{rest}\n{value.render()}" if rest else value.render()
@@ -279,7 +282,7 @@ def fix_type_only_value_import(_ws: Workspace, _path: str, text: str, error: dic
                 return None  # two default imports from one module: not a simple fix
             value.default = name
         else:
-            value.names.append(item)
+            value.names.extend(moved)
         return (
             _replace_spans(
                 text, [(s.start, s.end, s.render()), (value.start, value.end, value.render())]

@@ -614,3 +614,25 @@ async def test_files_written_before_a_failure_are_still_committed_when_off(ws, f
     with pytest.raises(ConnectionError):
         await run(ws, "build a todo app", fakes, human_imitation=False)
     assert await commit_log(ws, before) == [("Build: build a todo app", ["src/types.ts"])]
+
+
+async def test_a_failed_file_stops_the_rest_of_its_level():
+    import asyncio
+
+    from app.agents.coder import write_level
+
+    stopped = []
+
+    async def fails():
+        raise ConnectionError("model went away")
+
+    async def slow():
+        try:
+            await asyncio.sleep(60)  # a long local-model generation
+        except asyncio.CancelledError:
+            stopped.append("slow")
+            raise
+
+    with pytest.raises(ConnectionError):
+        await asyncio.wait_for(write_level([slow(), fails()]), 2)
+    assert stopped == ["slow"]

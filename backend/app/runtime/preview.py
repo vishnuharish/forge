@@ -166,7 +166,7 @@ class PreviewManager:
         while time.monotonic() < deadline:
             if srv.process is None or srv.process.returncode is not None:
                 return False
-            if not _port_free(srv.port):  # something is listening
+            if srv.port is not None and not _port_free(srv.port):  # something is listening
                 return True
             await asyncio.sleep(0.3)
         return False

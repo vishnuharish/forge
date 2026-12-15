@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+from collections.abc import Coroutine
+from typing import Any
 
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
@@ -73,6 +75,22 @@ async def install_dependencies(project_id: str, deps: list[str], emit) -> None:
     err = await preview_manager.add_dependencies(project_id, missing)
     if err:
         await emit({"type": "warning", "message": f"npm install failed for {missing}: {err[:300]}"})
+
+
+async def write_level(jobs: list[Coroutine[Any, Any, None]]) -> None:
+    """Write one level's files at the same time. On the first failure, stop the others (their
+    output would be thrown away) and wait until they have stopped, so nothing is still being
+    written when the run commits its files; then raise that failure."""
+    tasks = [asyncio.create_task(job) for job in jobs]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    for task in tasks:
+        if not task.cancelled() and (error := task.exception()):
+            raise error
 
 
 async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
@@ -224,11 +242,7 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
 
     try:
         for level in order_files(plan):
-            # Let every file of the level finish before an error is raised, so nothing is still
-            # being written when the files are committed below.
-            results = await asyncio.gather(*(write_one(f) for f in level), return_exceptions=True)
-            if failures := [r for r in results if isinstance(r, BaseException)]:
-                raise failures[0]
+            await write_level([write_one(f) for f in level])
     finally:
         # Off: one commit for the files written, even if the run was stopped or failed.
         if not per_file_commits and written:
