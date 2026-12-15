@@ -7,12 +7,12 @@
 ## US-6.1: Human imitation toggle
 | ID | Requirement | Status |
 |---|---|---|
-| FR-8.1 | A per-project setting `human_imitation` (default on), stored in its own table (`ProjectPreferences`, like `ProjectSpec`, so existing databases need no migration) and readable/writable via `GET/PUT /api/projects/{id}/preferences`. It is deleted with the project. | ⬜ |
-| FR-8.2 | A run reads the setting when it starts and keeps that mode until it ends; changes apply from the next run. The run's mode is sent in `run_started` and in `run_state` (for clients that reconnect). | ⬜ |
-| FR-8.3 | Off: Coder and Fixer send no live typing: no `file_stream`, and `file_start` only as a timeline row (`live: false`, no `base`), which the editor ignores. `file_written` and all other timeline events are unchanged. Automatic import fixes behave the same in both modes. | ⬜ |
-| FR-8.4 | Off: the coder's per-file commits become one "Build: <request>" / "Edit: <request>" commit, and the Fixer's become one "Fix build errors (round N)" per round. Commits that are already single are unchanged in both modes: "Remove files that are no longer used", "Fix imports", reverts and hand edits. | ⬜ |
-| FR-8.5 | Off keeps the `style.md` prompt rules, SEARCH/REPLACE diffs, build check and fix loop | ⬜ |
-| FR-8.6 | The project page has a "Human imitation" toggle replacing "Watch agents code". On: live typing, and the Code tab follows the agents. Off: neither; the tab and the selected file stay as they are, the file tree updates and the open file reloads. During a build, the UI follows that build's mode (FR-8.2), not the saved toggle. | ⬜ |
+| FR-8.1 | A per-project setting `human_imitation` (default on), stored in its own table (`ProjectPreferences`, like `ProjectSpec`, so existing databases need no migration) and readable/writable via `GET/PUT /api/projects/{id}/preferences`. It is deleted with the project. | ✅ |
+| FR-8.2 | A run reads the setting when it starts and keeps that mode until it ends; changes apply from the next run. The run's mode is sent in `run_started` and in `run_state` (for clients that reconnect). | ✅ |
+| FR-8.3 | Off: Coder and Fixer send no live typing: no `file_stream`, and `file_start` only as a timeline row (`live: false`, no `base`), which the editor ignores. `file_written` and all other timeline events are unchanged. Automatic import fixes behave the same in both modes. | ✅ |
+| FR-8.4 | Off: the coder's per-file commits become one "Build: <request>" / "Edit: <request>" commit, and the Fixer's become one "Fix build errors (round N)" per round. Commits that are already single are unchanged in both modes: "Remove files that are no longer used", "Fix imports", reverts and hand edits. | ✅ |
+| FR-8.5 | Off keeps the `style.md` prompt rules, SEARCH/REPLACE diffs, build check and fix loop | ✅ |
+| FR-8.6 | The project page has a "Human imitation" toggle replacing "Watch agents code". On: live typing, and the Code tab follows the agents. Off: neither; the tab and the selected file stay as they are, the file tree updates and the open file reloads. During a build, the UI follows that build's mode (FR-8.2), not the saved toggle. | ✅ |
 
 ## US-7.1: Maintainable codebase
 | ID | Requirement | Status |

@@ -19,7 +19,7 @@ If the code-review subagent cannot be started, stop and ask the user to start it
 - [x] **H3 Live typing off (U1)**: Coder and Fixer use a silent streamer when off. Graph tests: on → `file_start`/`file_stream`; off → no `file_stream`, `file_start` with `live: false` (timeline row only), the same `file_written` events. (FR-8.3, FR-8.5)
 - [x] **H4 Grouped commits off (U1 + U3)**: per-file commits only when on; when off, one coder commit ("Build: …" / "Edit: …") and one per fix round; "Remove files…", "Fix imports" and reverts unchanged. Graph tests on a git-initialised workspace check the commit messages in both modes, including an edit that deletes a file. (FR-8.4)
 - [x] **H5 Project page toggle (U5)**: API client calls; a "Human imitation" toggle replaces "Watch agents code"; `followAgents` is removed from the store. During a build, follow-the-agents uses the run's mode from `run_started` / `run_state`; otherwise it uses the saved toggle. Check: `npm run build`, plus a manual check. Off: the tab and selected file stay put, and the open file reloads when rewritten. Flipping the toggle mid-build changes nothing until the next run. (FR-8.6)
-- [ ] **H6 Close US-6.1**: README "Human coding" section, build-and-test instructions, requirement statuses.
+- [x] **H6 Close US-6.1**: README "Human coding" section, build-and-test instructions, requirement statuses.
 
 ## US-7.1 Maintainable codebase
 Tooling first, so each later refactor is checked by it.

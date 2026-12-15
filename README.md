@@ -1,6 +1,6 @@
 # Forge: a multi-agent AI app builder
 
-Describe an app in chat and a team of AI agents plans it, writes a React app, type-checks it, fixes its own errors and shows it in a live preview. You can watch the code being typed. Follow-up messages edit the app with small diffs, and every change is committed to git.
+Describe an app in chat and a team of AI agents plans it, writes a React app, type-checks it, fixes its own errors and shows it in a live preview. You can watch the code being typed, or turn that off per project. Follow-up messages edit the app with small diffs, and every change is committed to git.
 
 - **Backend:** Python, FastAPI, LangGraph
 - **Frontend:** React, Vite, Tailwind, Monaco
@@ -26,9 +26,17 @@ router ──new app──▶ planner ──▶ architect ──▶ coder ──
 | Responder | Writes the chat reply or answers questions |
 
 ### "Human" coding
-- **Live typing:** model output streams to the editor. In a diff, the caret moves to each changed spot in turn, deletes the old text and types the new text. You can turn this off with *Watch agents code*.
-- **Incremental edits:** the coder changes only the lines it needs to. If a diff doesn't apply cleanly, the coder falls back to rewriting the whole file.
-- **Readable code and history:** shared style rules (`backend/app/agents/prompts/style.md`) and one commit per file, such as `Add TodoList component` or `Fix TodoList: argument of type…`. You can see the commits in **Code → History**.
+Each project has a **Human imitation** toggle in the page header (on by default). A build keeps the mode it started with; changing the toggle during a build applies from the next one.
+
+| | On | Off |
+|---|---|---|
+| Live typing | Model output streams to the editor. In a diff, the caret moves to each changed spot, deletes the old text and types the new text. The Code tab follows the agents, and the preview comes back when the build ends. | No typing. Files appear when they are written; the tab and the open file stay as they are, and the open file reloads. The chat timeline still shows which file is being written. |
+| Commits (**Code → History**) | One per file, such as `Add TodoList component` or `Fix TodoList: argument of type…` | One per build (`Build: <request>` / `Edit: <request>`) and one per fix round (`Fix build errors (round N)`) |
+
+The same in both modes:
+- **Incremental edits:** the coder changes only the lines it needs to, as SEARCH/REPLACE diffs. If a diff doesn't apply cleanly, the coder falls back to rewriting the whole file.
+- **Readable code:** shared style rules (`backend/app/agents/prompts/style.md`) in the Coder and Fixer prompts.
+- The build check, automatic import fixes and the fix loop, and the single commits for `Remove files that are no longer used`, `Fix imports`, reverted fix rounds and hand edits.
 
 Small local models handle tool calling poorly, so the agents use plain-text formats (`<file>`, `<edit>`, JSON). The parser accepts common formatting mistakes such as code fences, missing closing tags and trailing commas.
 
@@ -95,7 +103,7 @@ Generated projects live in `backend/workspace/<id>/`, and each one is a normal V
 ```bash
 cd backend && uv run pytest
 ```
-The tests cover output parsing, applying diffs, workspace path sandboxing, dependency ordering, live-typing events, git history and the whole graph, using fake LLMs for routing, the fix loop and diff fallback.
+The tests cover output parsing, applying diffs, workspace path sandboxing, dependency ordering, live-typing events, git history, project preferences and the whole graph in both human imitation modes, using fake LLMs for routing, the fix loop and diff fallback.
 
 ## Limitations (MVP)
 - Generated apps run on your machine with your user's permissions, with no container sandbox. Only build apps you trust.

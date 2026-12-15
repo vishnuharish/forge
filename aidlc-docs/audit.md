@@ -264,3 +264,18 @@ Tests were added for each.
 **Context**: CONSTRUCTION - H5 review
 
 ---
+
+## H6 Close US-6.1
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: README "Human coding" section rewritten around the toggle (on/off table; what is the same in both modes). Build-and-test: 139 tests; new "Checking human imitation" manual steps. FR-8.1–8.6 ✅ in `user-stories-6-7-requirements.md` and added to `requirements.md`; US-6.1 ✅ in `stories.md`; reverse-engineering docs list the preferences API, the `human_imitation` field of `run_started` / `run_state`, `file_start.live`, `preferences.py` and the new test files. State: US-6.1 done; next R1. The manual browser check (H5) is for the user to do.
+**Context**: CONSTRUCTION - H6 (US-6.1 complete)
+
+---
+
+## H6 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 1 issue (in the H5 code), fixed here: with human imitation on, the page went back to the preview as soon as the run ended, while the editor was still replaying the typing. That unmounted the live editor before it called `endLive`, leaving `liveFile` set: file-tree clicks were ignored and the next run's Code tab no longer followed the agents. The return to the preview now waits until the typing has finished, as before H5. `npm run build` OK.
+**Context**: CONSTRUCTION - H6 review
+
+---

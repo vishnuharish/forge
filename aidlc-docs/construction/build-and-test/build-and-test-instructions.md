@@ -24,7 +24,7 @@ npm run build                 # type-check + production build
 ```bash
 cd backend && uv run pytest
 ```
-Expected: 112 tests pass (verified 2026-12-15, after cycle `import-contracts`). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
+Expected: 139 tests pass (verified 2026-12-15, after US-6.1). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
 
 ## Manual Integration Test
 1. Start backend and frontend; open **Models** and click *Test* for each agent's model.
@@ -34,6 +34,12 @@ Expected: 112 tests pass (verified 2026-12-15, after cycle `import-contracts`). 
 5. Ask a question; verify no files change.
 6. Reload the page during a run; verify the timeline re-attaches.
 7. Click *Stop* during a run; verify the reply ends with "_Stopped._".
+
+## Checking human imitation (US-6.1)
+1. On a project, keep **Human imitation** on and ask for a small change: the Code tab opens and the code is typed live; **Code → History** has one commit per file.
+2. Turn it off and ask for another change: the tab and the open file stay; the file list updates and the open file reloads; the timeline still lists the files; History has one `Edit: <request>` commit (plus `Fix build errors (round N)` per fix round).
+3. Flip the toggle during a build: the build keeps its mode; the next build uses the new one. `backend/logs/forge.log` shows `human imitation: on|off` for each run.
+4. Reload the page during a build: the page follows that build's mode (sent in `run_state`).
 
 ## Logs
 - `backend/logs/forge.log` (rotated 5 MB × 5)

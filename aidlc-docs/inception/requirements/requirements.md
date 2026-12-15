@@ -69,6 +69,16 @@
 | FR-7.3 | Fixer gets the manifest and missing-module notes | ✅ |
 | FR-7.4 | Coder prompt: `import type` only for types and interfaces | ✅ |
 
+### FR-8 Human imitation toggle (US-6.1, see `user-stories-6-7-requirements.md`)
+| ID | Requirement | Status |
+|---|---|---|
+| FR-8.1 | Per-project `human_imitation` setting (default on), `GET/PUT /api/projects/{id}/preferences` | ✅ |
+| FR-8.2 | A run reads the setting at start and keeps it; mode sent in `run_started` / `run_state` | ✅ |
+| FR-8.3 | Off: no live typing (`file_start` only as a timeline row) | ✅ |
+| FR-8.4 | Off: one commit per build and per fix round | ✅ |
+| FR-8.5 | Off keeps the style rules, diffs, build check and fix loop | ✅ |
+| FR-8.6 | "Human imitation" toggle replaces "Watch agents code"; the UI follows the run's mode | ✅ |
+
 ## Non-Functional Requirements
 | ID | Category | Requirement | Status |
 |---|---|---|---|

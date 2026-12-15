@@ -14,6 +14,7 @@
 | `db.py` | Engine (SQLite/Postgres), `create_all`, runtime settings load/save |
 | `models.py` | `Project`, `Message`, `SettingKV`, `ProjectSpec` |
 | `project_context.py` | Spec + change history fed to agents on edits (with backfill) |
+| `preferences.py` | Per-project preferences (`human_imitation`), read once when a run starts |
 | `logging_setup.py` | Console + rotating `logs/forge.log`, optional `llm_io.log`, project-id tagging |
 | `agents/graph.py` | Graph wiring, `run_build` |
 | `agents/router.py` | Intent classification (`new_app`/`edit`/`question`) |

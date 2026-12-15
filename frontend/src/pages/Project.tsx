@@ -81,11 +81,21 @@ export default function ProjectPage() {
   useEffect(() => {
     if (follow && typing) setTab("code");
   }, [typing, follow]);
+  // When a followed run ends, go back to the preview once the editor has finished replaying
+  // the typing (it runs behind the stream); switching earlier would cut the live editor off.
   const wasRunning = useRef(chat.running);
+  const [returnToPreview, setReturnToPreview] = useState(false);
   useEffect(() => {
-    if (wasRunning.current && !chat.running && follow) setTab("preview");
+    if (wasRunning.current && !chat.running && follow) setReturnToPreview(true);
+    if (chat.running) setReturnToPreview(false);
     wasRunning.current = chat.running;
   }, [chat.running, follow]);
+  useEffect(() => {
+    if (returnToPreview && !typing) {
+      setTab("preview");
+      setReturnToPreview(false);
+    }
+  }, [returnToPreview, typing]);
 
   return (
     <div className="flex h-full flex-col">

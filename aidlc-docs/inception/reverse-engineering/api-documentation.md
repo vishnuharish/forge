@@ -15,6 +15,8 @@ Base: backend on `:8000`; the frontend dev server proxies `/api` and `/ws`.
 | PUT | `/api/projects/{id}/file` | `{path, content}` | manual edit (sandboxed, protected files refused) |
 | GET | `/api/projects/{id}/history` | | `{commits: Commit[]}` |
 | GET | `/api/projects/{id}/spec` | | `{spec, changes, updated_at}` |
+| GET | `/api/projects/{id}/preferences` | | `{human_imitation}` (default `true`) |
+| PUT | `/api/projects/{id}/preferences` | `{human_imitation: bool}` | `{human_imitation}`; applies from the next run |
 | GET | `/api/projects/{id}/preview` | | `PreviewStatus` |
 | POST | `/api/projects/{id}/preview/start` | | `PreviewStatus` |
 | POST | `/api/projects/{id}/preview/stop` | | `PreviewStatus` |
@@ -35,12 +37,12 @@ Closes with `4404` if the project does not exist.
 **Server → client** (`AgentEvent`, `frontend/src/lib/api.ts`)
 | type | Fields |
 |---|---|
-| `run_started` | |
-| `run_state` | `running, events, partial_reply` (sent on connect during a run) |
+| `run_started` | `human_imitation` (the run's mode, kept until it ends) |
+| `run_state` | `running, events, partial_reply, human_imitation` (sent on connect during a run) |
 | `agent_start` / `agent_end` | `agent, label` / `agent, detail, files?, content?` |
 | `progress` | `agent, chars, path?` |
 | `token` | `agent, text` (responder reply stream) |
-| `file_start` / `file_stream` / `file_written` | live typing: `path, base?` / `content` / `lines, content?` |
+| `file_start` / `file_stream` / `file_written` | live typing: `path, base?, live?` (`live: false` = human imitation off, timeline row only, no `file_stream`) / `content` / `lines, content?` |
 | `file_deleted` | `path` |
 | `build` | `status: ok/errors, errors?` |
 | `status`, `warning`, `error` | `message` |

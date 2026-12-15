@@ -27,6 +27,7 @@
 | History | `runtime/history.py` | Git |
 | Imports | `runtime/imports.py` | Exports manifest, automatic import fixes |
 | Project context | `project_context.py` | Spec memory |
+| Preferences | `preferences.py` | Per-project human imitation setting |
 | API | `api/projects.py`, `api/chat.py`, `api/settings.py` | HTTP/WS |
 | Persistence | `db.py`, `models.py` | SQLModel |
 
@@ -41,6 +42,8 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 | `test_workspace.py` | 10 | Path sandboxing, protected files |
 | `test_parsing.py` | 9 | File/JSON parsing tolerance |
 | `test_project_context.py` | 5 | Spec storage and rendering |
+| `test_preferences.py` | 11 | Preferences API, races with delete, delete cleanup |
+| `test_run_mode.py` | 6 | Run mode read at start, sent in events |
 | `test_builder.py` | 4 | tsc/vite error parsing |
 | `test_providers.py` | 2 | Model spec parsing |
 

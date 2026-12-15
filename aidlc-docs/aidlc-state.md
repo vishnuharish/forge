@@ -6,7 +6,7 @@
 - **Start Date**: 2026-12-14
 - **Last Cycle**: `import-contracts` (fix coder/fixer cross-file mismatches), complete 2026-12-15
 - **Current Phase**: CONSTRUCTION (branch `feature/us-6.1-7.1`)
-- **Current Stage**: US-6.1 / US-7.1 task H5 (project page toggle) done; next H6
+- **Current Stage**: US-6.1 / US-7.1 US-6.1 done (H1–H6); next R1
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -62,8 +62,8 @@
 | Container sandbox for generated apps | README limitations | Not started |
 | Frontend tests | Code quality assessment | Not started |
 | Tool-calling fixer (read files, run tsc) for when the fixer runs on Claude | `import-contracts` Q2 | Backlog |
-| US-6.1 Toggle human imitation for code generation and fixing | User request 2026-12-15 | In progress (H1–H6) |
-| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | Planned (R1–R15) |
+| US-6.1 Toggle human imitation for code generation and fixing | User request 2026-12-15 | Done (H1–H6, branch `feature/us-6.1-7.1`) |
+| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | Next (R1–R15) |
 
 ## Next Step
-Task H6 of `user-stories-6-7` (on the user's go-ahead).
+Task R1 of `user-stories-6-7` (on the user's go-ahead).

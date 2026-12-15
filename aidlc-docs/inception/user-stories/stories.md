@@ -43,8 +43,8 @@ Status: ✅ implemented · ⬜ backlog
 **US-5.1 ⬜** As a Maker, I want generated apps to have a backend (login, shared data), so that apps like a banking demo behave realistically.
 - Note: three options identified (fake API layer / Node API in project / separate backend); not yet chosen.
 
-## Epic E6 Human imitation on/off (backlog)
-**US-6.1 ⬜ Toggle human imitation for code generation and fixing**
+## Epic E6 Human imitation on/off
+**US-6.1 ✅ Toggle human imitation for code generation and fixing**
 As a Maker, I want to switch the agents' "human imitation" on or off, so that I can choose between watching code being written like a person would and getting the result as fast as possible.
 
 "Human imitation" today means:
