@@ -24,7 +24,8 @@ MAX_REQUEST_CHARS = 300
 def _backfill_spec(session: Session, project_id: str) -> str:
     """Projects built before specs were stored: recover the spec from the Planner's event."""
     rows = session.exec(
-        select(Message).where(Message.project_id == project_id, Message.role == "assistant")
+        select(Message)
+        .where(Message.project_id == project_id, Message.role == "assistant")
         .order_by(Message.id.desc())
     ).all()
     for msg in rows:  # newest first: a later "new app" rebuild replaces the old spec
@@ -73,11 +74,14 @@ def record_run(project_id: str, request: str, state: dict) -> None:
         if intent == "new_app" and state.get("spec"):
             row.spec, row.changes = state["spec"], []  # a rebuild starts a fresh history
         elif intent == "edit" and state.get("written_files"):
-            row.changes = [*row.changes, {  # a new list, so SQLAlchemy sees the change
-                "request": request,
-                "files": state["written_files"],
-                "at": datetime.now(UTC).isoformat(timespec="seconds"),
-            }]
+            row.changes = [
+                *row.changes,
+                {  # a new list, so SQLAlchemy sees the change
+                    "request": request,
+                    "files": state["written_files"],
+                    "at": datetime.now(UTC).isoformat(timespec="seconds"),
+                },
+            ]
         else:
             return  # questions, and edits that changed nothing, aren't recorded
         row.updated_at = datetime.now(UTC)

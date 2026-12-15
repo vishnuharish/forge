@@ -74,7 +74,9 @@ def get_chat_model(
             raise RuntimeError("ANTHROPIC_API_KEY is not set in backend/.env")
         from langchain_anthropic import ChatAnthropic
 
-        sampling = {} if spec.model.startswith(FIXED_SAMPLING_MODELS) else {"temperature": temperature}
+        sampling = (
+            {} if spec.model.startswith(FIXED_SAMPLING_MODELS) else {"temperature": temperature}
+        )
         return ChatAnthropic(
             model=spec.model,
             api_key=s.anthropic_api_key,

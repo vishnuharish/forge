@@ -47,6 +47,7 @@ _STAGE = {0: "syntax", 1: "type", 2: "build"}
 
 # ------------------------------------------------------------------ judging a fix round
 
+
 def _stage(errors: list[dict]) -> int:
     """How far the build got. tsc reports type errors only once there are no syntax errors,
     and vite only runs once tsc passes, so fixing one stage can reveal more errors in the next."""
@@ -89,8 +90,10 @@ def _outcome(verdict: str, before: list[dict], after: list[dict]) -> str:
     if verdict == "changed":
         return f"the errors changed but did not go down ({n_after} now)"
     if stage_after > stage_before:
-        return (f"progress: the {_STAGE[stage_before]} errors are fixed; "
-                f"now {n_after} {_STAGE[stage_after]} error(s)")
+        return (
+            f"progress: the {_STAGE[stage_before]} errors are fixed; "
+            f"now {n_after} {_STAGE[stage_after]} error(s)"
+        )
     if verdict == "better":
         return f"partly fixed: {n_before} -> {n_after} errors"
     if stage_after < stage_before:
@@ -106,8 +109,15 @@ async def _undo(ws: Workspace, backup: dict[str, str | None], rnd: int, emit) ->
                 await emit({"type": "file_deleted", "path": path})
             else:
                 ws.write(path, old)
-                await emit({"type": "file_written", "agent": "reviewer", "path": path,
-                            "lines": old.count("\n"), "content": old})
+                await emit(
+                    {
+                        "type": "file_written",
+                        "agent": "reviewer",
+                        "path": path,
+                        "lines": old.count("\n"),
+                        "content": old,
+                    }
+                )
         except (OSError, WorkspaceError) as e:
             log.warning("could not restore %s: %s", path, e)
     await history.commit(ws, f"Revert fix round {rnd}: it made the build worse", list(backup))
@@ -127,13 +137,25 @@ async def _autofix_imports(ws: Workspace, errors: list[dict], emit) -> list[dict
             break
         for path in result.backup:
             content = ws.read(path)
-            await emit({"type": "file_written", "agent": "reviewer", "path": path,
-                        "lines": content.count("\n"), "content": content})
+            await emit(
+                {
+                    "type": "file_written",
+                    "agent": "reviewer",
+                    "path": path,
+                    "lines": content.count("\n"),
+                    "content": content,
+                }
+            )
         for note in result.notes:
             log.info("auto-fix: %s", note)
         shown = "; ".join(result.notes[:5]) + ("; …" if len(result.notes) > 5 else "")
-        await emit({"type": "status", "agent": "reviewer",
-                    "message": f"Fixed {len(result.notes)} import problem(s) automatically: {shown}"})
+        await emit(
+            {
+                "type": "status",
+                "agent": "reviewer",
+                "message": f"Fixed {len(result.notes)} import problem(s) automatically: {shown}",
+            }
+        )
         await history.commit(ws, "Fix imports", list(result.backup))
         errors = [e.to_dict() for e in await check_project(ws)]
     return errors
@@ -142,8 +164,13 @@ async def _autofix_imports(ws: Workspace, errors: list[dict], emit) -> list[dict
 async def reviewer_node(state: BuildState, config: RunnableConfig) -> dict:
     emit = get_emit(config)
     rnd = state.get("fix_round", 0)
-    await emit({"type": "agent_start", "agent": "reviewer",
-                "label": "Type-checking and building" + (f" (after fix {rnd})" if rnd else "")})
+    await emit(
+        {
+            "type": "agent_start",
+            "agent": "reviewer",
+            "label": "Type-checking and building" + (f" (after fix {rnd})" if rnd else ""),
+        }
+    )
     ws = Workspace(state["project_id"])
     await preview_manager.ensure_installed(state["project_id"])
     errors = [e.to_dict() for e in await check_project(ws)]
@@ -157,8 +184,12 @@ async def reviewer_node(state: BuildState, config: RunnableConfig) -> dict:
         backup = state.get("fix_backup") or {}
         if verdict == "worse" and backup:
             await _undo(ws, backup, rnd, emit)
-            await emit({"type": "warning",
-                        "message": f"Fix round {rnd} {outcome[0].lower() + outcome[1:]}, so it was undone"})
+            await emit(
+                {
+                    "type": "warning",
+                    "message": f"Fix round {rnd} {outcome[0].lower() + outcome[1:]}, so it was undone",
+                }
+            )
             outcome += "; it was undone"
             errors, undone = before, True  # the files are back to the state these errors describe
         log.info("fix round %d: %s", rnd, outcome)
@@ -183,6 +214,7 @@ def should_fix(state: BuildState) -> str:
 
 
 # ------------------------------------------------------------------ the fixer
+
 
 def _related_files(ws: Workspace, error_files: list[str]) -> list[str]:
     """Erroring files plus the local files they import (one level deep)."""
@@ -228,8 +260,9 @@ def _change_summary(ws: Workspace, backup: dict[str, str | None]) -> str:
             new = ws.read(path)
         except (OSError, WorkspaceError):
             continue
-        diff = difflib.unified_diff(old.split("\n"), new.split("\n"), f"a/{path}", f"b/{path}",
-                                    n=1, lineterm="")
+        diff = difflib.unified_diff(
+            old.split("\n"), new.split("\n"), f"a/{path}", f"b/{path}", n=1, lineterm=""
+        )
         parts.append("\n".join(diff))
     text = "\n".join(parts)
     return text if len(text) <= ATTEMPT_DIFF_CHARS else text[:ATTEMPT_DIFF_CHARS] + "\n... (cut)"
@@ -241,7 +274,9 @@ def _attempts_text(attempts: list[dict]) -> str:
     lines = ["Earlier fix attempts in this run. They did not fully work: do not repeat them."]
     for a in attempts:
         files = ", ".join(a.get("files") or []) or "nothing (its edits could not be applied)"
-        lines.append(f"\nRound {a['round']} changed {files}. Result: {a.get('outcome', 'unknown')}.")
+        lines.append(
+            f"\nRound {a['round']} changed {files}. Result: {a.get('outcome', 'unknown')}."
+        )
         if a.get("change"):
             lines.append(f"```diff\n{a['change']}\n```")
     return "\n".join(lines)
@@ -253,17 +288,23 @@ def _stuck_instruction(ws: Workspace, focus: str | None) -> str:
     except (OSError, WorkspaceError):
         small = False
     if small:
-        return (f"The last attempt did not work. Take a different approach: find the real cause, "
-                f"and output the COMPLETE corrected `{focus}` as a <file> block "
-                f"(no SEARCH/REPLACE for it).")
-    return ("The last attempt did not work. Take a different approach: find the real cause. "
-            "Make each SEARCH several whole lines, copied exactly from the file.")
+        return (
+            f"The last attempt did not work. Take a different approach: find the real cause, "
+            f"and output the COMPLETE corrected `{focus}` as a <file> block "
+            f"(no SEARCH/REPLACE for it)."
+        )
+    return (
+        "The last attempt did not work. Take a different approach: find the real cause. "
+        "Make each SEARCH several whole lines, copied exactly from the file."
+    )
 
 
 async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
     emit = get_emit(config)
     rnd = state.get("fix_round", 0) + 1
-    await emit({"type": "agent_start", "agent": "fixer", "label": f"Fixing build errors (round {rnd})"})
+    await emit(
+        {"type": "agent_start", "agent": "fixer", "label": f"Fixing build errors (round {rnd})"}
+    )
     ws = Workspace(state["project_id"])
     errors = state.get("build_errors", [])
     error_files = [e["file"] for e in errors if e.get("file")]
@@ -277,41 +318,62 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
     focus = next((f for f in files_by_priority(errors) if f in shown), None)
 
     app_context = state.get("project_context") or (
-        f"Product spec:\n{state['spec']}" if state.get("spec") else "")
+        f"Product spec:\n{state['spec']}" if state.get("spec") else ""
+    )
     manifest = exports_manifest(ws, ws.source_files())
-    parts = [app_context,
-             f"Build errors to fix:\n\n{format_errors(ws, errors)}",
-             missing_module_notes(ws, errors),
-             ("Project files and their exports (import these with exactly these names; "
-              "`default X` means `import X from`):\n" + manifest) if manifest else "",
-             _attempts_text(attempts),
-             "Relevant files (the only existing files you may change; line numbers are not "
-             f"part of the files):\n\n{snapshot}",
-             "Other project files (not shown, do not change them): "
-             + (", ".join(p for p in ws.source_files() if p not in shown) or "none"),
-             _stuck_instruction(ws, focus) if stuck else ""]
+    parts = [
+        app_context,
+        f"Build errors to fix:\n\n{format_errors(ws, errors)}",
+        missing_module_notes(ws, errors),
+        (
+            "Project files and their exports (import these with exactly these names; "
+            "`default X` means `import X from`):\n" + manifest
+        )
+        if manifest
+        else "",
+        _attempts_text(attempts),
+        "Relevant files (the only existing files you may change; line numbers are not "
+        f"part of the files):\n\n{snapshot}",
+        "Other project files (not shown, do not change them): "
+        + (", ".join(p for p in ws.source_files() if p not in shown) or "none"),
+        _stuck_instruction(ws, focus) if stuck else "",
+    ]
     human = "\n\n".join(p for p in parts if p)
-    prompt = load_prompt("fixer").format(extra_packages=extra_packages_text(ws),
-                                         style=load_prompt("style"))
-    llm = agent_model(config, "fixer", temperature=STUCK_TEMPERATURE if stuck else 0,
-                      max_tokens=12_000)
+    prompt = load_prompt("fixer").format(
+        extra_packages=extra_packages_text(ws), style=load_prompt("style")
+    )
+    llm = agent_model(
+        config, "fixer", temperature=STUCK_TEMPERATURE if stuck else 0, max_tokens=12_000
+    )
     messages = [system(prompt), HumanMessage(human)]
-    text = await run_llm(llm, messages, emit, "fixer",
-                         on_text=make_streamer(ws, emit, "fixer", config))
+    text = await run_llm(
+        llm, messages, emit, "fixer", on_text=make_streamer(ws, emit, "fixer", config)
+    )
     updates, failed = _collect_updates(ws, text)
     dependencies = parse_dependencies(text)
 
     # An edit that didn't apply would waste the round: ask once for those files in full.
     retry = [p for p in failed if p in shown]
     if retry:
-        await emit({"type": "status", "agent": "fixer",
-                    "message": f"Edit for {', '.join(retry)} didn't apply; asking for the complete file"})
+        await emit(
+            {
+                "type": "status",
+                "agent": "fixer",
+                "message": f"Edit for {', '.join(retry)} didn't apply; asking for the complete file",
+            }
+        )
         reasons = "\n".join(f"- {p}: {failed[p]}" for p in retry)
         follow_up = HumanMessage(
             f"These edits could not be applied:\n{reasons}\n\nOutput the COMPLETE corrected "
-            f"content of {', '.join(f'`{p}`' for p in retry)}, each as a <file> block.")
-        text = await run_llm(llm, [*messages, AIMessage(text), follow_up], emit, "fixer",
-                             on_text=make_streamer(ws, emit, "fixer", config))
+            f"content of {', '.join(f'`{p}`' for p in retry)}, each as a <file> block."
+        )
+        text = await run_llm(
+            llm,
+            [*messages, AIMessage(text), follow_up],
+            emit,
+            "fixer",
+            on_text=make_streamer(ws, emit, "fixer", config),
+        )
         for f in parse_files(text):
             if f.path in failed:
                 updates[f.path] = f.content
@@ -332,7 +394,12 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
             exists = ws.exists_file(path)
             if exists and path not in shown:
                 # It never saw this file, so a rewrite would be blind (this broke working files).
-                await emit({"type": "warning", "message": f"Skipped {path}: the Fixer was not shown this file"})
+                await emit(
+                    {
+                        "type": "warning",
+                        "message": f"Skipped {path}: the Fixer was not shown this file",
+                    }
+                )
                 continue
             old = ws.read(path) if exists else None
             if old == content:
@@ -344,23 +411,48 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
                 continue
             backup[path] = old
             written.append(path)
-            await emit({"type": "file_written", "agent": "fixer", "path": path,
-                        "lines": content.count("\n"), "content": content})
+            await emit(
+                {
+                    "type": "file_written",
+                    "agent": "fixer",
+                    "path": path,
+                    "lines": content.count("\n"),
+                    "content": content,
+                }
+            )
             if human_imitation(config):  # a commit per file, as a developer would
                 name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
                 subject = f"Fix {name}: {error_summary}"
-                await history.commit(ws, subject if len(subject) <= 72 else subject[:69] + "...", [path])
+                await history.commit(
+                    ws, subject if len(subject) <= 72 else subject[:69] + "...", [path]
+                )
     finally:
         # Off: one commit for the round, even if the run was stopped mid-way.
         if written and not human_imitation(config):
-            await asyncio.shield(history.commit(ws, f"Fix build errors (round {rnd})", list(written)))
+            await asyncio.shield(
+                history.commit(ws, f"Fix build errors (round {rnd})", list(written))
+            )
     await install_dependencies(state["project_id"], dependencies, emit)
-    log.info("fix round %d: changed %s%s", rnd, ", ".join(written) or "nothing",
-             " (retry after no progress)" if stuck else "")
-    attempts.append({"round": rnd, "files": written, "errors_before": len(errors),
-                     "change": _change_summary(ws, backup), "outcome": "not checked yet", "verdict": ""})
+    log.info(
+        "fix round %d: changed %s%s",
+        rnd,
+        ", ".join(written) or "nothing",
+        " (retry after no progress)" if stuck else "",
+    )
+    attempts.append(
+        {
+            "round": rnd,
+            "files": written,
+            "errors_before": len(errors),
+            "change": _change_summary(ws, backup),
+            "outcome": "not checked yet",
+            "verdict": "",
+        }
+    )
     await emit({"type": "agent_end", "agent": "fixer", "detail": f"Updated {len(written)} file(s)"})
-    return {"fix_round": rnd,
-            "written_files": sorted(set(state.get("written_files", []) + written)),
-            "fix_attempts": attempts,
-            "fix_backup": backup}
+    return {
+        "fix_round": rnd,
+        "written_files": sorted(set(state.get("written_files", []) + written)),
+        "fix_attempts": attempts,
+        "fix_backup": backup,
+    }

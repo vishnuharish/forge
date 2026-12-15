@@ -14,7 +14,9 @@ from logging.handlers import RotatingFileHandler
 
 from .config import Settings
 
-current_project: contextvars.ContextVar[str] = contextvars.ContextVar("current_project", default="-")
+current_project: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "current_project", default="-"
+)
 
 FORMAT = "%(asctime)s %(levelname)-7s [%(project)s] %(name)s: %(message)s"
 MAX_BYTES = 5 * 1024 * 1024

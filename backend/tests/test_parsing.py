@@ -40,15 +40,20 @@ def test_parse_ignores_thinking():
 
 def test_dependencies():
     assert parse_dependencies('<dependency name="recharts"/> <dependency name="date-fns" />') == [
-        "date-fns", "recharts"]
+        "date-fns",
+        "recharts",
+    ]
 
 
-@pytest.mark.parametrize("text", [
-    '{"intent": "edit"}',
-    'Here you go:\n```json\n{"intent": "edit"}\n```',
-    'blah {"intent": "edit",} trailing',
-    '<think>{"intent": "question"}</think>{"intent": "edit"}',
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"intent": "edit"}',
+        'Here you go:\n```json\n{"intent": "edit"}\n```',
+        'blah {"intent": "edit",} trailing',
+        '<think>{"intent": "question"}</think>{"intent": "edit"}',
+    ],
+)
 def test_extract_json(text):
     assert extract_json(text) == {"intent": "edit"}
 

@@ -84,13 +84,16 @@ def test_value_exports():
     assert not ex.has_default
 
 
-@pytest.mark.parametrize("text, default", [
-    ("export default function App() {\n  return null;\n}\n", "App"),
-    ("export default async function load() {}\n", "load"),
-    ("export default class Store {}\n", "Store"),
-    ("export default () => null;\n", ""),
-    ("function A() {}\nexport { A as default };\n", "A"),
-])
+@pytest.mark.parametrize(
+    "text, default",
+    [
+        ("export default function App() {\n  return null;\n}\n", "App"),
+        ("export default async function load() {}\n", "load"),
+        ("export default class Store {}\n", "Store"),
+        ("export default () => null;\n", ""),
+        ("function A() {}\nexport { A as default };\n", "A"),
+    ],
+)
 def test_default_export_forms(text, default):
     assert module_exports(text).default == default
 
@@ -142,8 +145,16 @@ def test_exports_manifest(ws):
     ws.write("src/hooks/useLocalStorage.ts", MYBANK_HOOK)
     ws.write("src/utils.ts", MYBANK_UTILS)
     manifest = exports_manifest(
-        ws, ["src/types.ts", "src/hooks/useLocalStorage.ts", "src/utils.ts", "src/index.css",
-             "src/main.tsx", "src/missing.ts"])
+        ws,
+        [
+            "src/types.ts",
+            "src/hooks/useLocalStorage.ts",
+            "src/utils.ts",
+            "src/index.css",
+            "src/main.tsx",
+            "src/missing.ts",
+        ],
+    )
     assert manifest.split("\n") == [
         "src/types.ts: type Account, type Loan, type Transaction",
         "src/hooks/useLocalStorage.ts: default useLocalStorage",
@@ -164,6 +175,7 @@ def test_exports_manifest_is_capped(ws):
 
 # ------------------------------------------------------------------ import statements
 
+
 def test_parse_and_render_imports():
     text = """import React, { useState, type FC as Comp } from "react";
 import type { Account, Loan } from '@/types';
@@ -177,7 +189,10 @@ import "./index.css";
     stmts = parse_imports(text)
     assert [s.spec for s in stmts] == ["react", "@/types", "lucide-react", "@/utils"]
     react, types, icons, utils = stmts
-    assert react.default == "React" and [n.render() for n in react.names] == ["useState", "type FC as Comp"]
+    assert react.default == "React" and [n.render() for n in react.names] == [
+        "useState",
+        "type FC as Comp",
+    ]
     assert types.type_only and [n.local for n in types.names] == ["Account", "Loan"]
     assert icons.namespace == "icons"
     assert react.render() == 'import React, { useState, type FC as Comp } from "react";'
@@ -187,10 +202,15 @@ import "./index.css";
 
 # ------------------------------------------------------------------ autofix: TS1361
 
+
 def ts1361(path: str, name: str, line: int = 5) -> dict:
-    return {"file": path, "line": line, "column": 1,
-            "message": f"TS1361: '{name}' cannot be used as a value because it was imported "
-                       f"using 'import type'.\n{path}(1,15): '{name}' was imported here."}
+    return {
+        "file": path,
+        "line": line,
+        "column": 1,
+        "message": f"TS1361: '{name}' cannot be used as a value because it was imported "
+        f"using 'import type'.\n{path}(1,15): '{name}' was imported here.",
+    }
 
 
 HOOK = "src/hooks/useLocalStorage.ts"
@@ -215,16 +235,22 @@ def test_autofix_keeps_the_real_types_type_only(ws):
 
 
 def test_autofix_joins_an_existing_value_import(ws):
-    ws.write(HOOK, 'import { useEffect } from "react";\nimport type { useState } from "react";\n'
-                   "export const x = 1;\n")
+    ws.write(
+        HOOK,
+        'import { useEffect } from "react";\nimport type { useState } from "react";\n'
+        "export const x = 1;\n",
+    )
     autofix(ws, [ts1361(HOOK, "useState")])
     assert ws.read(HOOK) == 'import { useEffect, useState } from "react";\nexport const x = 1;\n'
 
 
 def test_autofix_inline_type_modifier_and_default(ws):
-    ws.write("src/App.tsx", 'import { type useState } from "react";\n'
-                            'import type Header from "@/components/Header";\n'
-                            "export default function App() { return null }\n")
+    ws.write(
+        "src/App.tsx",
+        'import { type useState } from "react";\n'
+        'import type Header from "@/components/Header";\n'
+        "export default function App() { return null }\n",
+    )
     autofix(ws, [ts1361("src/App.tsx", "useState"), ts1361("src/App.tsx", "Header")])
     assert ws.read("src/App.tsx").split("\n")[:2] == [
         'import { useState } from "react";',
@@ -232,12 +258,15 @@ def test_autofix_inline_type_modifier_and_default(ws):
     ]
 
 
-@pytest.mark.parametrize("error", [
-    ts1361("src/App.tsx", "notImported"),  # nothing to fix
-    {"file": "src/App.tsx", "line": 1, "message": "TS2322: Type 'string' is not assignable"},
-    ts1361("src/main.tsx", "useState"),  # agents may not edit main.tsx
-    ts1361("src/missing.tsx", "useState"),
-])
+@pytest.mark.parametrize(
+    "error",
+    [
+        ts1361("src/App.tsx", "notImported"),  # nothing to fix
+        {"file": "src/App.tsx", "line": 1, "message": "TS2322: Type 'string' is not assignable"},
+        ts1361("src/main.tsx", "useState"),  # agents may not edit main.tsx
+        ts1361("src/missing.tsx", "useState"),
+    ],
+)
 def test_autofix_leaves_other_cases_alone(ws, error):
     before = {p: ws.read(p) for p in ws.source_files()}
     result = autofix(ws, [error])
@@ -247,9 +276,15 @@ def test_autofix_leaves_other_cases_alone(ws, error):
 
 # ------------------------------------------------------------------ autofix: TS2304 / TS2552
 
+
 def missing(path: str, name: str, code: str = "TS2304") -> dict:
     hint = f" Did you mean 'IDB{name}'?" if code == "TS2552" else ""
-    return {"file": path, "line": 7, "column": 12, "message": f"{code}: Cannot find name '{name}'.{hint}"}
+    return {
+        "file": path,
+        "line": 7,
+        "column": 12,
+        "message": f"{code}: Cannot find name '{name}'.{hint}",
+    }
 
 
 FORM = "src/components/DepositWithdrawForm.tsx"
@@ -277,34 +312,55 @@ def test_autofix_imports_missing_types_from_shared_types(ws):
         "import { useState } from 'react';",
         "import type { Account, Transaction } from '@/types';",  # the file's quote style
     ]
-    assert result.notes == [f"{FORM}: imported `Account` from @/types",
-                            f"{FORM}: imported `Transaction` from @/types"]
+    assert result.notes == [
+        f"{FORM}: imported `Account` from @/types",
+        f"{FORM}: imported `Transaction` from @/types",
+    ]
 
 
 def test_autofix_joins_an_existing_import_of_the_module(ws):
     """MyBank's DashboardPage imported Account and Transaction but used Loan as well."""
     ws.write("src/types.ts", MYBANK_TYPES)
     page = "src/pages/DashboardPage.tsx"
-    ws.write(page, "import type { Account, Transaction } from '../types';\n"
-                   "import { useState } from 'react';\n\nconst loans: Loan[] = [];\n")
+    ws.write(
+        page,
+        "import type { Account, Transaction } from '../types';\n"
+        "import { useState } from 'react';\n\nconst loans: Loan[] = [];\n",
+    )
     autofix(ws, [missing(page, "Loan")])
-    assert ws.read(page).split("\n")[0] == "import type { Account, Transaction, Loan } from '../types';"
+    assert (
+        ws.read(page).split("\n")[0]
+        == "import type { Account, Transaction, Loan } from '../types';"
+    )
 
 
 def test_autofix_type_joins_a_value_import_inline(ws):
-    ws.write("src/utils.ts", "export type Money = number;\nexport const format = (m: Money) => `${m}`;\n")
+    ws.write(
+        "src/utils.ts", "export type Money = number;\nexport const format = (m: Money) => `${m}`;\n"
+    )
     ws.write("src/App.tsx", 'import { format } from "@/utils";\nconst m: Money = 1;\n')
     autofix(ws, [missing("src/App.tsx", "Money")])
     assert ws.read("src/App.tsx").split("\n")[0] == 'import { format, type Money } from "@/utils";'
 
 
 def test_autofix_imports_react_apis_and_components(ws):
-    ws.write("src/components/AccountCard.tsx", "export default function AccountCard() { return null }\n")
-    ws.write("src/App.tsx", 'import { useEffect } from "react";\n\nexport default function App() {\n'
-                            "  const [n] = useState(0);\n  const kids: ReactNode = null;\n"
-                            "  return <AccountCard />;\n}\n")
-    autofix(ws, [missing("src/App.tsx", "useState"), missing("src/App.tsx", "ReactNode"),
-                 missing("src/App.tsx", "AccountCard")])
+    ws.write(
+        "src/components/AccountCard.tsx", "export default function AccountCard() { return null }\n"
+    )
+    ws.write(
+        "src/App.tsx",
+        'import { useEffect } from "react";\n\nexport default function App() {\n'
+        "  const [n] = useState(0);\n  const kids: ReactNode = null;\n"
+        "  return <AccountCard />;\n}\n",
+    )
+    autofix(
+        ws,
+        [
+            missing("src/App.tsx", "useState"),
+            missing("src/App.tsx", "ReactNode"),
+            missing("src/App.tsx", "AccountCard"),
+        ],
+    )
     assert ws.read("src/App.tsx").split("\n")[:2] == [
         'import { useEffect, useState, type ReactNode } from "react";',
         'import AccountCard from "@/components/AccountCard";',
@@ -332,16 +388,25 @@ def test_autofix_does_not_guess_missing_names(ws, name):
 
 # ------------------------------------------------------------------ autofix: TS2614 / TS2613
 
+
 def ts2614(path: str, spec: str, name: str, line: int = 1) -> dict:
-    return {"file": path, "line": line, "column": 10,
-            "message": f"TS2614: Module '\"{spec}\"' has no exported member '{name}'. "
-                       f"Did you mean to use 'import {name} from \"{spec}\"' instead?"}
+    return {
+        "file": path,
+        "line": line,
+        "column": 10,
+        "message": f"TS2614: Module '\"{spec}\"' has no exported member '{name}'. "
+        f"Did you mean to use 'import {name} from \"{spec}\"' instead?",
+    }
 
 
 def ts2613(path: str, module: str, name: str, line: int = 1) -> dict:
-    return {"file": path, "line": line, "column": 8,
-            "message": f"TS2613: Module '\"/abs/p/{module}\"' has no default export. "
-                       f"Did you mean to use 'import {{ {name} }} from \"/abs/p/{module}\"' instead?"}
+    return {
+        "file": path,
+        "line": line,
+        "column": 8,
+        "message": f"TS2613: Module '\"/abs/p/{module}\"' has no default export. "
+        f"Did you mean to use 'import {{ {name} }} from \"/abs/p/{module}\"' instead?",
+    }
 
 
 PAGE = "src/pages/DashboardPage.tsx"
@@ -350,40 +415,60 @@ PAGE = "src/pages/DashboardPage.tsx"
 def test_autofix_named_import_of_a_default_export(ws):
     """MyBank: DashboardPage did `import { useLocalStorage }`, the hook is `export default`."""
     ws.write(HOOK, MYBANK_HOOK)
-    ws.write(PAGE, "import type { Account, Transaction } from '@/types';\n"
-                   "import { useEffect, useState } from 'react';\n"
-                   "import { useLocalStorage } from '@/hooks/useLocalStorage';\n")
+    ws.write(
+        PAGE,
+        "import type { Account, Transaction } from '@/types';\n"
+        "import { useEffect, useState } from 'react';\n"
+        "import { useLocalStorage } from '@/hooks/useLocalStorage';\n",
+    )
     result = autofix(ws, [ts2614(PAGE, "@/hooks/useLocalStorage", "useLocalStorage", line=3)])
     assert ws.read(PAGE).split("\n")[2] == "import useLocalStorage from '@/hooks/useLocalStorage';"
-    assert result.notes == [f"{PAGE}: `useLocalStorage` imported as the default export of "
-                            "@/hooks/useLocalStorage"]
+    assert result.notes == [
+        f"{PAGE}: `useLocalStorage` imported as the default export of @/hooks/useLocalStorage"
+    ]
 
 
 def test_autofix_default_import_of_a_named_export(ws):
     ws.write("src/components/Card.tsx", "export function Card() {\n  return null;\n}\n")
-    ws.write("src/App.tsx", 'import { useState } from "react";\nimport Card from "./components/Card";\n')
+    ws.write(
+        "src/App.tsx", 'import { useState } from "react";\nimport Card from "./components/Card";\n'
+    )
     autofix(ws, [ts2613("src/App.tsx", "src/components/Card", "Card", line=2)])
     assert ws.read("src/App.tsx").split("\n")[1] == 'import { Card } from "./components/Card";'
 
 
 def test_autofix_import_kind_in_a_multiline_import(ws):
     ws.write(HOOK, MYBANK_HOOK)
-    ws.write(PAGE, "import {\n  useLocalStorage,\n} from \"@/hooks/useLocalStorage\";\nconst x = 1;\n")
+    ws.write(
+        PAGE, 'import {\n  useLocalStorage,\n} from "@/hooks/useLocalStorage";\nconst x = 1;\n'
+    )
     autofix(ws, [ts2614(PAGE, "@/hooks/useLocalStorage", "useLocalStorage", line=2)])
     assert ws.read(PAGE) == 'import useLocalStorage from "@/hooks/useLocalStorage";\nconst x = 1;\n'
 
 
-@pytest.mark.parametrize("app, error", [
-    # the default export has another name and tsc made no suggestion
-    ('import { helper } from "@/lib/tools";\n',
-     {"file": "src/App.tsx", "line": 1, "message": "TS2614: Module '\"@/lib/tools\"' has no exported member 'helper'."}),
-    # the statement already has a default import
-    ('import tools, { helper } from "@/lib/tools";\n', ts2614("src/App.tsx", "@/lib/tools", "helper")),
-    # no named export with that name either
-    ('import Missing from "@/lib/named";\n', ts2613("src/App.tsx", "src/lib/named", "Missing")),
-    # a package, not a project file
-    ('import { thing } from "some-package";\n', ts2614("src/App.tsx", "some-package", "thing")),
-])
+@pytest.mark.parametrize(
+    "app, error",
+    [
+        # the default export has another name and tsc made no suggestion
+        (
+            'import { helper } from "@/lib/tools";\n',
+            {
+                "file": "src/App.tsx",
+                "line": 1,
+                "message": "TS2614: Module '\"@/lib/tools\"' has no exported member 'helper'.",
+            },
+        ),
+        # the statement already has a default import
+        (
+            'import tools, { helper } from "@/lib/tools";\n',
+            ts2614("src/App.tsx", "@/lib/tools", "helper"),
+        ),
+        # no named export with that name either
+        ('import Missing from "@/lib/named";\n', ts2613("src/App.tsx", "src/lib/named", "Missing")),
+        # a package, not a project file
+        ('import { thing } from "some-package";\n', ts2614("src/App.tsx", "some-package", "thing")),
+    ],
+)
 def test_autofix_import_kind_leaves_unclear_cases(ws, app, error):
     ws.write("src/lib/tools.ts", "export default function makeTools() {}\n")
     ws.write("src/lib/named.ts", "export const other = 1;\n")
@@ -394,9 +479,14 @@ def test_autofix_import_kind_leaves_unclear_cases(ws, app, error):
 
 # ------------------------------------------------------------------ autofix: TS2307 + notes
 
+
 def ts2307(path: str, spec: str, line: int = 2) -> dict:
-    return {"file": path, "line": line, "column": 40,
-            "message": f"TS2307: Cannot find module '{spec}' or its corresponding type declarations."}
+    return {
+        "file": path,
+        "line": line,
+        "column": 40,
+        "message": f"TS2307: Cannot find module '{spec}' or its corresponding type declarations.",
+    }
 
 
 CARD = "src/components/AccountCard.tsx"
@@ -407,15 +497,20 @@ def test_autofix_points_a_wrong_path_at_the_file_that_exports_the_names(ws):
     ws.write("src/lib/format.ts", MYBANK_UTILS)
     ws.write(CARD, MYBANK_CARD)
     result = autofix(ws, [ts2307(CARD, "@/utils")])
-    assert ws.read(CARD).split("\n")[1] == "import { formatCurrency, formatDate } from '@/lib/format';"
+    assert (
+        ws.read(CARD).split("\n")[1] == "import { formatCurrency, formatDate } from '@/lib/format';"
+    )
     assert result.notes == [f"{CARD}: import from @/lib/format (was @/utils, which does not exist)"]
 
 
-@pytest.mark.parametrize("files", [
-    {},  # no file has the names (the MyBank case): left for the Fixer
-    {"src/lib/format.ts": "export function formatCurrency() {}\n"},  # only one of the two names
-    {"src/lib/a.ts": MYBANK_UTILS, "src/lib/b.ts": MYBANK_UTILS},  # two candidates
-])
+@pytest.mark.parametrize(
+    "files",
+    [
+        {},  # no file has the names (the MyBank case): left for the Fixer
+        {"src/lib/format.ts": "export function formatCurrency() {}\n"},  # only one of the two names
+        {"src/lib/a.ts": MYBANK_UTILS, "src/lib/b.ts": MYBANK_UTILS},  # two candidates
+    ],
+)
 def test_autofix_missing_module_without_a_single_answer(ws, files):
     for path, text in files.items():
         ws.write(path, text)
@@ -429,9 +524,15 @@ def test_missing_module_notes_for_the_fixer(ws):
     for name in ("AccountCard", "LoanCard", "TransactionTable"):
         ws.write(f"src/components/{name}.tsx", MYBANK_CARD)
     ws.write("src/App.tsx", 'import Logo, { type Theme } from "./ui/Logo";\n')
-    errors = [ts2307(f"src/components/{n}.tsx", "@/utils") for n in ("AccountCard", "LoanCard", "TransactionTable")]
-    errors += [ts2307("src/App.tsx", "./ui/Logo", line=1), ts2307("src/App.tsx", "react-chartjs-2", line=3),
-               {"file": "src/App.tsx", "line": 1, "message": "TS2322: Type 'string' is not assignable"}]
+    errors = [
+        ts2307(f"src/components/{n}.tsx", "@/utils")
+        for n in ("AccountCard", "LoanCard", "TransactionTable")
+    ]
+    errors += [
+        ts2307("src/App.tsx", "./ui/Logo", line=1),
+        ts2307("src/App.tsx", "react-chartjs-2", line=3),
+        {"file": "src/App.tsx", "line": 1, "message": "TS2322: Type 'string' is not assignable"},
+    ]
     notes = missing_module_notes(ws, errors).split("\n")
     assert notes[0].startswith("Missing modules")
     assert notes[1:] == [

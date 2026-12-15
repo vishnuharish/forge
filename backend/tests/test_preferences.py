@@ -61,7 +61,10 @@ def test_settings_are_per_project(client, project_id):
 
 def test_unknown_project_is_404(client):
     assert client.get("/api/projects/nope/preferences").status_code == 404
-    assert client.put("/api/projects/nope/preferences", json={"human_imitation": False}).status_code == 404
+    assert (
+        client.put("/api/projects/nope/preferences", json={"human_imitation": False}).status_code
+        == 404
+    )
 
 
 def test_bad_body_is_rejected(client, project_id):

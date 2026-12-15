@@ -293,3 +293,19 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R1 review
 
 ---
+
+## R2 Python format
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Ran `uv run ruff format` over `backend/` (line length 100, double quotes): 31 files reformatted, no other change. `ruff check` clean; 139 tests pass.
+**Context**: CONSTRUCTION - R2 (US-7.1)
+
+---
+## R2 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found nothing in the formatting, and 2 issues in the US-6.1 page code (H5/H6), fixed here:
+1. If the user left the Code tab while the typing was still replaying after a run, the pending "return to preview" stayed set and later pulled them to Preview when they came back to Code. Choosing a tab by hand now cancels it.
+2. The project page instance was reused across projects, so the previous project's run mode (and tab) carried over and the Code tab could follow or ignore the agents by the wrong setting. `ProjectPage` now renders the page keyed by project id, so each project starts with fresh state. `npm run build` OK.
+**Context**: CONSTRUCTION - R2 review
+
+---

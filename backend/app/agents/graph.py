@@ -1,9 +1,9 @@
 """The multi-agent LangGraph pipeline.
 
-    router ──new_app──▶ planner ──▶ architect ──▶ coder ──▶ reviewer ──ok──▶ responder ──▶ END
-       │                               ▲                       │  ▲
-       ├──edit─────────────────────────┘                errors ▼  │
-       └──question──────────────────────────────▶ responder   fixer
+router ──new_app──▶ planner ──▶ architect ──▶ coder ──▶ reviewer ──ok──▶ responder ──▶ END
+   │                               ▲                       │  ▲
+   ├──edit─────────────────────────┘                errors ▼  │
+   └──question──────────────────────────────▶ responder   fixer
 """
 
 from langchain_core.runnables import RunnableConfig
@@ -36,8 +36,11 @@ def build_graph():
     g.add_node("responder", responder_node)
 
     g.add_edge(START, "router")
-    g.add_conditional_edges("router", route_intent,
-                            {"planner": "planner", "architect": "architect", "responder": "responder"})
+    g.add_conditional_edges(
+        "router",
+        route_intent,
+        {"planner": "planner", "architect": "architect", "responder": "responder"},
+    )
     g.add_edge("planner", "architect")
     g.add_edge("architect", "coder")
     g.add_edge("coder", "reviewer")
@@ -73,10 +76,18 @@ async def run_build(
     `human_imitation` is the project's setting as read when the run started; the whole run
     keeps it (see `common.human_imitation`)."""
     config: RunnableConfig = {
-        "configurable": {"emit": emit, "runtime": runtime, "models": models or {},
-                         "human_imitation": human_imitation},
+        "configurable": {
+            "emit": emit,
+            "runtime": runtime,
+            "models": models or {},
+            "human_imitation": human_imitation,
+        },
         "recursion_limit": 40,
     }
-    state: BuildState = {"project_id": project_id, "user_message": message, "history": history,
-                         "project_context": project_context}
+    state: BuildState = {
+        "project_id": project_id,
+        "user_message": message,
+        "history": history,
+        "project_context": project_context,
+    }
     return await get_graph().ainvoke(state, config)

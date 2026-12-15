@@ -9,7 +9,18 @@ IGNORED_DIRS = {"node_modules", "dist", ".git", ".vite"}
 # Files the agents may not overwrite (dependencies go through <dependency/> tags).
 PROTECTED_FILES = {"package.json", "package-lock.json"}
 TEXT_SUFFIXES = {
-    ".ts", ".tsx", ".js", ".jsx", ".json", ".css", ".html", ".md", ".svg", ".txt", ".cjs", ".mjs",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".json",
+    ".css",
+    ".html",
+    ".md",
+    ".svg",
+    ".txt",
+    ".cjs",
+    ".mjs",
 }
 
 
@@ -32,9 +43,7 @@ class Workspace:
         template = template_dir or get_settings().template_dir
         if self.root.exists():
             raise WorkspaceError("workspace already exists")
-        shutil.copytree(
-            template, self.root, ignore=shutil.ignore_patterns(*IGNORED_DIRS)
-        )
+        shutil.copytree(template, self.root, ignore=shutil.ignore_patterns(*IGNORED_DIRS))
 
     def delete(self) -> None:
         if self.root.exists():

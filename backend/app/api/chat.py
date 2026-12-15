@@ -35,8 +35,13 @@ class ProjectRun:
 
     def state_event(self) -> dict:
         """What a client that (re)connects during a run needs to catch up."""
-        return {"type": "run_state", "running": True, "events": self.events,
-                "partial_reply": self.partial_reply, "human_imitation": self.human_imitation}
+        return {
+            "type": "run_state",
+            "running": True,
+            "events": self.events,
+            "partial_reply": self.partial_reply,
+            "human_imitation": self.human_imitation,
+        }
 
     async def broadcast(self, event: dict) -> None:
         dead = []
@@ -113,8 +118,12 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
                 errors = event.get("errors", [])
                 agent_log.warning("build: %d error(s)", len(errors))
                 for e in errors:
-                    agent_log.warning("  %s:%s %s", e.get("file") or "?", e.get("line") or "?",
-                                      str(e.get("message", "")).split("\n")[0][:300])
+                    agent_log.warning(
+                        "  %s:%s %s",
+                        e.get("file") or "?",
+                        e.get("line") or "?",
+                        str(e.get("message", "")).split("\n")[0][:300],
+                    )
         elif kind == "status":
             agent_log.info("%s: %s", agent, event.get("message"))
         elif kind == "file_deleted":
@@ -132,8 +141,11 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
             run.partial_reply += event["text"]
         elif event["type"] != "file_stream":
             # Live-typing payloads (file bodies) go to clients but are not stored in history.
-            run.events.append({k: v for k, v in event.items() if k not in ("base", "content")}
-                              if event["type"] in ("file_start", "file_written") else event)
+            run.events.append(
+                {k: v for k, v in event.items() if k not in ("base", "content")}
+                if event["type"] in ("file_start", "file_written")
+                else event
+            )
         await run.broadcast(event)
 
     await run.broadcast({"type": "run_started", "human_imitation": run.human_imitation})
@@ -141,8 +153,15 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
     try:
         context = project_context.render(project_context.load(project_id))
         log.info("project context: %d chars", len(context))
-        state = await run_build(project_id, content, history, emit, runtime,
-                                project_context=context, human_imitation=run.human_imitation)
+        state = await run_build(
+            project_id,
+            content,
+            history,
+            emit,
+            runtime,
+            project_context=context,
+            human_imitation=run.human_imitation,
+        )
         reply = state.get("reply", "")
         project_context.record_run(project_id, content, state)
     except asyncio.CancelledError:
@@ -153,8 +172,10 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
         status = "error"
         reply = f"Something went wrong: `{e.__class__.__name__}: {str(e)[:400]}`"
         if "connect" in f"{e.__class__.__name__} {e}".lower():
-            reply += ("\n\nI couldn't reach the language model. Is your local LLM server "
-                      "(Ollama / LM Studio) running? Check the models in **Settings**.")
+            reply += (
+                "\n\nI couldn't reach the language model. Is your local LLM server "
+                "(Ollama / LM Studio) running? Check the models in **Settings**."
+            )
         await emit({"type": "error", "message": str(e)[:1000]})
 
     with Session(engine()) as session:

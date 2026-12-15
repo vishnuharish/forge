@@ -24,10 +24,16 @@ def test_parse_tsc_keeps_column_and_explanation():
 def ws():
     w = Workspace("frames1")
     w.create_from_template()
-    w.write("src/hooks/useAuth.ts", "export function useAuth() {\n  const creds = { username: \"a\" };\n"
-            "  // log in\n  login(creds);\n}\n")
-    w.write("src/App.tsx", "export default function App() {\n  return (\n    <div>\n"
-            "      <p>Hello</div>\n    </div>\n  );\n}\n")
+    w.write(
+        "src/hooks/useAuth.ts",
+        'export function useAuth() {\n  const creds = { username: "a" };\n'
+        "  // log in\n  login(creds);\n}\n",
+    )
+    w.write(
+        "src/App.tsx",
+        "export default function App() {\n  return (\n    <div>\n"
+        "      <p>Hello</div>\n    </div>\n  );\n}\n",
+    )
     return w
 
 
@@ -60,8 +66,15 @@ def test_judging_a_fix_round():
 
 
 def test_only_the_first_errors_get_frames(ws):
-    errors = [{"file": "src/App.tsx", "line": n, "column": 1, "message": f"TS2304: Cannot find name 'x{n}'."}
-              for n in range(1, 8)]
+    errors = [
+        {
+            "file": "src/App.tsx",
+            "line": n,
+            "column": 1,
+            "message": f"TS2304: Cannot find name 'x{n}'.",
+        }
+        for n in range(1, 8)
+    ]
     report = format_errors(ws, errors, frames=2)
     assert report.count("```") == 4  # two frames, each opened and closed
     assert "Cannot find name 'x7'" in report

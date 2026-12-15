@@ -112,15 +112,27 @@ async def run_llm(
     model = _model_name(llm)
     where = f" {meta['path']}" if meta and meta.get("path") else ""
     prompt_chars = sum(len(str(m.content)) for m in messages)
-    log.info("%s%s -> %s: request (%d messages, %d prompt chars)",
-             agent, where, model, len(messages), prompt_chars)
+    log.info(
+        "%s%s -> %s: request (%d messages, %d prompt chars)",
+        agent,
+        where,
+        model,
+        len(messages),
+        prompt_chars,
+    )
     num_ctx = getattr(llm, "num_ctx", None)
     if isinstance(num_ctx, int) and num_ctx > 0:
         est = prompt_chars // 3  # rough: code averages ~3-4 chars per token
         if est > num_ctx * 0.75:
-            log.warning("%s%s: prompt is ~%d tokens, context window is %d: the model may lose "
-                        "the start of the prompt or have no room to reply. Raise OLLAMA_NUM_CTX "
-                        "if you have the memory.", agent, where, est, num_ctx)
+            log.warning(
+                "%s%s: prompt is ~%d tokens, context window is %d: the model may lose "
+                "the start of the prompt or have no room to reply. Raise OLLAMA_NUM_CTX "
+                "if you have the memory.",
+                agent,
+                where,
+                est,
+                num_ctx,
+            )
     start = time.monotonic()
     first_token: float | None = None
     tokens_in = tokens_out = 0
@@ -131,8 +143,10 @@ async def run_llm(
             tokens_in += usage.get("input_tokens", 0) or 0
             tokens_out += usage.get("output_tokens", 0) or 0
             content = chunk.content
-            text = content if isinstance(content, str) else "".join(
-                c.get("text", "") for c in content if isinstance(c, dict)
+            text = (
+                content
+                if isinstance(content, str)
+                else "".join(c.get("text", "") for c in content if isinstance(c, dict))
             )
             if not text:
                 continue
@@ -144,9 +158,16 @@ async def run_llm(
                 last_flush = time.monotonic()
         await flush()
     except BaseException as e:
-        log.error("%s%s -> %s: FAILED after %.1fs (%d chars received): %s: %s",
-                  agent, where, model, time.monotonic() - start, len("".join(parts)),
-                  e.__class__.__name__, str(e)[:500])
+        log.error(
+            "%s%s -> %s: FAILED after %.1fs (%d chars received): %s: %s",
+            agent,
+            where,
+            model,
+            time.monotonic() - start,
+            len("".join(parts)),
+            e.__class__.__name__,
+            str(e)[:500],
+        )
         _log_io(agent + where, model, messages, "".join(parts) + f"\n\n[FAILED: {e!r}]")
         raise
 
@@ -154,9 +175,18 @@ async def run_llm(
     took = time.monotonic() - start
     gen_time = took - (first_token or 0)
     speed = f", {tokens_out / gen_time:.1f} tok/s" if tokens_out and gen_time > 0 else ""
-    log.info("%s%s -> %s: done in %.1fs (first token %.1fs, %d chars out, tokens in/out %s/%s%s)",
-             agent, where, model, took, first_token or 0, len(raw),
-             tokens_in or "?", tokens_out or "?", speed)
+    log.info(
+        "%s%s -> %s: done in %.1fs (first token %.1fs, %d chars out, tokens in/out %s/%s%s)",
+        agent,
+        where,
+        model,
+        took,
+        first_token or 0,
+        len(raw),
+        tokens_in or "?",
+        tokens_out or "?",
+        speed,
+    )
     if not raw.strip():
         log.warning("%s%s -> %s: model returned an EMPTY response", agent, where, model)
     _log_io(agent + where, model, messages, raw)
@@ -165,8 +195,11 @@ async def run_llm(
 
 def _model_name(llm: BaseChatModel) -> str:
     name = getattr(llm, "model", None) or getattr(llm, "model_name", None)
-    provider = {"ChatOllama": "ollama", "ChatOpenAI": "openai_compatible",
-                "ChatAnthropic": "anthropic"}.get(type(llm).__name__, type(llm).__name__)
+    provider = {
+        "ChatOllama": "ollama",
+        "ChatOpenAI": "openai_compatible",
+        "ChatAnthropic": "anthropic",
+    }.get(type(llm).__name__, type(llm).__name__)
     return f"{provider}:{name}" if name else provider
 
 
@@ -175,8 +208,9 @@ def _log_io(who: str, model: str, messages: list[BaseMessage], response: str) ->
         return
     bar = "=" * 80
     prompt = "\n\n".join(f"--- {m.type.upper()} ---\n{m.content}" for m in messages)
-    llm_io_log.debug("%s\n%s -> %s\n%s\n%s\n--- RESPONSE ---\n%s\n", bar, who, model, bar,
-                     prompt, response)
+    llm_io_log.debug(
+        "%s\n%s -> %s\n%s\n%s\n--- RESPONSE ---\n%s\n", bar, who, model, bar, prompt, response
+    )
 
 
 def _visible(text: str) -> str:

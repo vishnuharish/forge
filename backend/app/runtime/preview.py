@@ -77,8 +77,14 @@ class PreviewManager:
 
     async def _npm(self, ws: Workspace, *args: str) -> tuple[int, str]:
         proc = await asyncio.create_subprocess_exec(
-            "npm", *args, "--no-audit", "--no-fund", "--loglevel=error",
-            cwd=str(ws.root), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+            "npm",
+            *args,
+            "--no-audit",
+            "--no-fund",
+            "--loglevel=error",
+            cwd=str(ws.root),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
         )
         out, _ = await proc.communicate()
         return proc.returncode or 0, out.decode(errors="replace")
@@ -126,9 +132,17 @@ class PreviewManager:
             srv.port = self._alloc_port()
             srv.log_tail = []
             srv.process = await asyncio.create_subprocess_exec(
-                "npx", "--no-install", "vite", "--port", str(srv.port), "--strictPort",
-                "--host", "127.0.0.1",
-                cwd=str(ws.root), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+                "npx",
+                "--no-install",
+                "vite",
+                "--port",
+                str(srv.port),
+                "--strictPort",
+                "--host",
+                "127.0.0.1",
+                cwd=str(ws.root),
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
             )
             srv.log_reader = asyncio.create_task(self._pump_logs(srv))
             if await self._wait_ready(srv):

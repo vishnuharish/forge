@@ -30,8 +30,11 @@ async def router_node(state: BuildState, config: RunnableConfig) -> dict:
         prompt = load_prompt("router").format(
             project_state="contains an app with files: " + ", ".join(ws.source_files()[:40])
         )
-        msgs = [system(prompt), *history_messages(state.get("history", []), 4),
-                HumanMessage(state["user_message"])]
+        msgs = [
+            system(prompt),
+            *history_messages(state.get("history", []), 4),
+            HumanMessage(state["user_message"]),
+        ]
         text = await run_llm(agent_model(config, "router", temperature=0), msgs, emit, "router")
         try:
             intent = extract_json(text).get("intent", "edit")  # type: ignore[union-attr]
@@ -41,5 +44,11 @@ async def router_node(state: BuildState, config: RunnableConfig) -> dict:
             intent = "edit"
 
     await emit({"type": "agent_end", "agent": "router", "detail": intent.replace("_", " ")})
-    return {"intent": intent, "fix_round": 0, "build_errors": [], "written_files": [],
-            "dependencies": [], "deletes": []}
+    return {
+        "intent": intent,
+        "fix_round": 0,
+        "build_errors": [],
+        "written_files": [],
+        "dependencies": [],
+        "deletes": [],
+    }

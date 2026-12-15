@@ -11,8 +11,14 @@ import { api } from "../lib/api";
 import { useChat } from "../lib/useChat";
 import { useWorkspace } from "../lib/store";
 
+/** One page per project: keyed by id so moving to another project starts with fresh state
+ *  (tab, run mode, pending return to the preview) instead of the previous project's. */
 export default function ProjectPage() {
   const { id = "" } = useParams();
+  return <ProjectView key={id} id={id} />;
+}
+
+function ProjectView({ id }: { id: string }) {
   const location = useLocation();
   // The first prompt arrives via navigation state from Home. Capture once, then clear it so
   // a page reload doesn't send it again.
@@ -90,6 +96,11 @@ export default function ProjectPage() {
     if (chat.running) setReturnToPreview(false);
     wasRunning.current = chat.running;
   }, [chat.running, follow]);
+  // Choosing a tab yourself cancels a pending return, even if the replay finishes later.
+  const pickTab = (next: typeof tab) => {
+    setReturnToPreview(false);
+    setTab(next);
+  };
   useEffect(() => {
     if (returnToPreview && !typing) {
       setTab("preview");
@@ -106,13 +117,13 @@ export default function ProjectPage() {
           <span className="max-w-xs truncate text-zinc-300">{name}</span>
         </div>
         <div className="flex items-center gap-1 rounded-lg bg-zinc-900 p-0.5 text-sm">
-          <TabButton active={tab === "preview"} onClick={() => setTab("preview")} icon={<Eye className="h-4 w-4" />}>
+          <TabButton active={tab === "preview"} onClick={() => pickTab("preview")} icon={<Eye className="h-4 w-4" />}>
             Preview
           </TabButton>
-          <TabButton active={tab === "code"} onClick={() => setTab("code")} icon={<Code2 className="h-4 w-4" />}>
+          <TabButton active={tab === "code"} onClick={() => pickTab("code")} icon={<Code2 className="h-4 w-4" />}>
             Code
           </TabButton>
-          <TabButton active={tab === "spec"} onClick={() => setTab("spec")} icon={<FileText className="h-4 w-4" />}>
+          <TabButton active={tab === "spec"} onClick={() => pickTab("spec")} icon={<FileText className="h-4 w-4" />}>
             Spec
           </TabButton>
         </div>

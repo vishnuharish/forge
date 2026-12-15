@@ -34,6 +34,7 @@ def get_session() -> Iterator[Session]:
 
 # ---- runtime settings (editable from the UI, defaults from .env) ----
 
+
 def _defaults() -> dict[str, str]:
     s = get_settings()
     d = {f"model.{a}": s.agent_default(a) for a in AGENTS}

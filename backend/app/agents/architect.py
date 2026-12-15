@@ -45,7 +45,9 @@ def order_files(files: list[PlannedFile]) -> list[list[PlannedFile]]:
     releasing the remaining files in plan order.
     """
     by_path = {f["path"]: f for f in files}
-    pending = {p: {d for d in f["depends_on"] if d in by_path and d != p} for p, f in by_path.items()}
+    pending = {
+        p: {d for d in f["depends_on"] if d in by_path and d != p} for p, f in by_path.items()
+    }
     levels: list[list[PlannedFile]] = []
     done: set[str] = set()
     while pending:
@@ -62,31 +64,47 @@ def order_files(files: list[PlannedFile]) -> list[list[PlannedFile]]:
 def _ensure_app(plan: Plan, intent: str, ws: Workspace) -> None:
     paths = {f.path for f in plan.files}
     if intent == "new_app" and "src/App.tsx" not in paths:
-        plan.files.append(PlanFile(path="src/App.tsx", purpose="Root component composing the app",
-                                   depends_on=[f.path for f in plan.files]))
+        plan.files.append(
+            PlanFile(
+                path="src/App.tsx",
+                purpose="Root component composing the app",
+                depends_on=[f.path for f in plan.files],
+            )
+        )
 
 
 async def architect_node(state: BuildState, config: RunnableConfig) -> dict:
     emit = get_emit(config)
-    await emit({"type": "agent_start", "agent": "architect", "label": "Designing the file structure"})
+    await emit(
+        {"type": "agent_start", "agent": "architect", "label": "Designing the file structure"}
+    )
     ws = Workspace(state["project_id"])
     intent = state.get("intent", "new_app")
 
     if intent == "new_app":
         mode_rules = "This is a NEW app: replace the starter template. Plan every file needed."
-        context = f"Product spec:\n\n{state.get('spec', '')}\n\nUser request: {state['user_message']}"
+        context = (
+            f"Product spec:\n\n{state.get('spec', '')}\n\nUser request: {state['user_message']}"
+        )
     else:
-        mode_rules = ("This is an EDIT of the existing app: change as few files as possible. "
-                      "`depends_on` may reference existing files. If no file needs to change "
-                      "(for example the user only asks to rebuild or re-check the app), return "
-                      "an empty `files` list.")
+        mode_rules = (
+            "This is an EDIT of the existing app: change as few files as possible. "
+            "`depends_on` may reference existing files. If no file needs to change "
+            "(for example the user only asks to rebuild or re-check the app), return "
+            "an empty `files` list."
+        )
         app_context = state.get("project_context") or ""
-        context = ((f"{app_context}\n\n" if app_context else "")
-                   + f"Current project files:\n\n{ws.snapshot(max_chars=40_000)}\n\n"
-                   f"User request: {state['user_message']}")
+        context = (
+            (f"{app_context}\n\n" if app_context else "")
+            + f"Current project files:\n\n{ws.snapshot(max_chars=40_000)}\n\n"
+            f"User request: {state['user_message']}"
+        )
 
-    msgs = [system(load_prompt("architect").format(mode_rules=mode_rules)),
-            *history_messages(state.get("history", []), 4), HumanMessage(context)]
+    msgs = [
+        system(load_prompt("architect").format(mode_rules=mode_rules)),
+        *history_messages(state.get("history", []), 4),
+        HumanMessage(context),
+    ]
     llm = agent_model(config, "architect", temperature=0)
 
     plan: Plan | None = None
@@ -110,20 +128,34 @@ async def architect_node(state: BuildState, config: RunnableConfig) -> dict:
                 # An edit that needs no code changes ("try building it again"):
                 # skip the Coder's work and go straight to the build check.
                 log.info("architect: no files to change; going straight to the build check")
-                plan = Plan(files=[], delete=raw.get("delete") or [],
-                            dependencies=raw.get("dependencies") or [])
+                plan = Plan(
+                    files=[],
+                    delete=raw.get("delete") or [],
+                    dependencies=raw.get("dependencies") or [],
+                )
                 break
             if not valid:
                 raise ValueError("plan contains no valid files under src/")
-            plan = Plan(files=valid, delete=raw.get("delete") or [],
-                        dependencies=raw.get("dependencies") or [])
+            plan = Plan(
+                files=valid,
+                delete=raw.get("delete") or [],
+                dependencies=raw.get("dependencies") or [],
+            )
             break
         except (ValueError, ValidationError, AttributeError, TypeError) as e:
             last_error = str(e)[:800]
-            log.warning("architect: invalid plan (attempt %d): %s | output starts: %r",
-                        _attempt + 1, last_error, text[:300])
-            msgs += [AIMessage(text), HumanMessage(
-                f"That was not valid. Error: {last_error}\nRespond with ONLY the JSON object.")]
+            log.warning(
+                "architect: invalid plan (attempt %d): %s | output starts: %r",
+                _attempt + 1,
+                last_error,
+                text[:300],
+            )
+            msgs += [
+                AIMessage(text),
+                HumanMessage(
+                    f"That was not valid. Error: {last_error}\nRespond with ONLY the JSON object."
+                ),
+            ]
     if plan is None:
         log.error("architect: no valid plan after retries")
         if intent == "new_app":
@@ -136,8 +168,18 @@ async def architect_node(state: BuildState, config: RunnableConfig) -> dict:
     file_plan: list[PlannedFile] = [
         {"path": f.path, "purpose": f.purpose, "depends_on": f.depends_on} for f in plan.files
     ]
-    await emit({"type": "agent_end", "agent": "architect",
-                "detail": f"{len(file_plan)} file(s) planned" if file_plan or plan.delete
-                else "No code changes needed", "files": file_plan})
-    return {"file_plan": file_plan, "deletes": [d for d in plan.delete if d.startswith("src/")],
-            "dependencies": plan.dependencies}
+    await emit(
+        {
+            "type": "agent_end",
+            "agent": "architect",
+            "detail": f"{len(file_plan)} file(s) planned"
+            if file_plan or plan.delete
+            else "No code changes needed",
+            "files": file_plan,
+        }
+    )
+    return {
+        "file_plan": file_plan,
+        "deletes": [d for d in plan.delete if d.startswith("src/")],
+        "dependencies": plan.dependencies,
+    }

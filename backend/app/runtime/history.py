@@ -14,8 +14,12 @@ GITIGNORE = "node_modules/\ndist/\n.vite/\n"
 async def _git(ws: Workspace, *args: str) -> tuple[int, str]:
     try:
         proc = await asyncio.create_subprocess_exec(
-            "git", *AUTHOR, *args, cwd=str(ws.root),
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+            "git",
+            *AUTHOR,
+            *args,
+            cwd=str(ws.root),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
         )
     except FileNotFoundError:  # git not installed: history is optional
         return 127, "git not found"
@@ -62,8 +66,9 @@ async def _commit_unlocked(ws: Workspace, message: str, paths: list[str] | None)
 async def log_entries(ws: Workspace, limit: int = 50) -> list[dict]:
     if not (ws.root / ".git").is_dir():
         return []
-    code, out = await _git(ws, "log", f"-{limit}", "--pretty=format:%h%x1f%an%x1f%aI%x1f%s",
-                           "--name-only")
+    code, out = await _git(
+        ws, "log", f"-{limit}", "--pretty=format:%h%x1f%an%x1f%aI%x1f%s", "--name-only"
+    )
     if code != 0:
         return []
     entries = []
@@ -72,8 +77,15 @@ async def log_entries(ws: Workspace, limit: int = 50) -> list[dict]:
         if not lines or "\x1f" not in lines[0]:
             continue
         h, author, date, subject = lines[0].split("\x1f", 3)
-        entries.append({"hash": h, "author": author, "date": date, "message": subject,
-                        "files": [path for path in lines[1:] if path]})
+        entries.append(
+            {
+                "hash": h,
+                "author": author,
+                "date": date,
+                "message": subject,
+                "files": [path for path in lines[1:] if path],
+            }
+        )
     return entries
 
 
@@ -87,8 +99,15 @@ def request_commit_message(prefix: str, request: str) -> str:
 def file_commit_message(path: str, purpose: str, is_new: bool) -> str:
     """'Add TodoList component' / 'Update App: purple header' — like a developer would write."""
     name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    kind = ("component" if path.endswith(".tsx") and name[:1].isupper()
-            else "hook" if name.startswith("use") else "styles" if path.endswith(".css") else "")
+    kind = (
+        "component"
+        if path.endswith(".tsx") and name[:1].isupper()
+        else "hook"
+        if name.startswith("use")
+        else "styles"
+        if path.endswith(".css")
+        else ""
+    )
     subject = f"{'Add' if is_new else 'Update'} {name}{' ' + kind if kind else ''}"
     purpose = purpose.strip().rstrip(".")
     if purpose and not is_new:

@@ -36,8 +36,9 @@ class LiveStreamer:
         if path == self.current:
             return
         self.current, self.last_sent = path, ""
-        await self.emit({"type": "file_start", "agent": self.agent, "path": path,
-                         "base": self.base(path)})
+        await self.emit(
+            {"type": "file_start", "agent": self.agent, "path": path, "base": self.base(path)}
+        )
 
     async def __call__(self, text: str) -> None:
         block = current_block(text)
@@ -55,8 +56,9 @@ class LiveStreamer:
             content = apply_edits(self.base(path), parse_edits(text).get(path, []), lenient=True)
         if content != self.last_sent:
             self.last_sent = content
-            await self.emit({"type": "file_stream", "agent": self.agent, "path": path,
-                             "content": content})
+            await self.emit(
+                {"type": "file_stream", "agent": self.agent, "path": path, "content": content}
+            )
 
 
 class SilentStreamer:
@@ -85,8 +87,9 @@ class SilentStreamer:
         await self.start(path)
 
 
-def make_streamer(ws: Workspace, emit: Emit, agent: str,
-                  config: RunnableConfig) -> LiveStreamer | SilentStreamer:
+def make_streamer(
+    ws: Workspace, emit: Emit, agent: str, config: RunnableConfig
+) -> LiveStreamer | SilentStreamer:
     """Live typing when the run imitates a human coder, otherwise file announcements only."""
     if human_imitation(config):
         return LiveStreamer(ws, emit, agent)

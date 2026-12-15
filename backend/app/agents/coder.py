@@ -113,20 +113,30 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
     new_deps: list[str] = []
     if state.get("spec"):  # a new app: the Planner's spec, plus the request in the user's words
         # (the spec may summarise away exact details such as mock data, names and amounts)
-        brief = (f"Product spec:\n{state['spec']}\n\n"
-                 f"Original request (follow its exact details):\n{state['user_message']}")
+        brief = (
+            f"Product spec:\n{state['spec']}\n\n"
+            f"Original request (follow its exact details):\n{state['user_message']}"
+        )
     else:  # an edit: what the app is, what changed before, and what is asked now
         app_context = state.get("project_context") or ""
-        brief = (f"{app_context}\n\n" if app_context else "") + \
-            f"User request (the change to make now): {state['user_message']}"
+        brief = (
+            f"{app_context}\n\n" if app_context else ""
+        ) + f"User request (the change to make now): {state['user_message']}"
 
     async def generate(path: str, parts: list[str], template: str) -> str:
         prompt = load_prompt(template).format(
-            path=path, extra_packages=extra_packages_text(ws), style=style)
+            path=path, extra_packages=extra_packages_text(ws), style=style
+        )
         streamer = make_streamer(ws, emit, "coder", config)
         await streamer.start(path)
-        return await run_llm(llm, [system(prompt), HumanMessage("\n\n".join(parts))],
-                             emit, "coder", meta={"path": path}, on_text=streamer)
+        return await run_llm(
+            llm,
+            [system(prompt), HumanMessage("\n\n".join(parts))],
+            emit,
+            "coder",
+            meta={"path": path},
+            on_text=streamer,
+        )
 
     async def write_one(f: PlannedFile) -> None:
         async with sem:
@@ -148,17 +158,27 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
                     "Project files that exist now and their exports. Import only from these or from "
                     "files in the file plan, with these exact names (`default X` means "
                     "`import X from`; `type X` means `import type { X } from`). A planned file "
-                    "that is not listed is not written yet: follow its purpose.\n" + manifest)
+                    "that is not listed is not written yet: follow its purpose.\n" + manifest
+                )
             if dep_paths:
-                parts.append("Files this one imports from (use their exact exports):\n\n"
-                             + ws.snapshot(dep_paths, max_chars=30_000))
+                parts.append(
+                    "Files this one imports from (use their exact exports):\n\n"
+                    + ws.snapshot(dep_paths, max_chars=30_000)
+                )
             # The app's data model, so new code and mock data use its real types.
-            if path != SHARED_TYPES and SHARED_TYPES not in dep_paths and ws.exists_file(SHARED_TYPES):
-                parts.append("The app's shared types (use them where they fit):\n\n"
-                             + ws.snapshot([SHARED_TYPES], max_chars=8_000))
+            if (
+                path != SHARED_TYPES
+                and SHARED_TYPES not in dep_paths
+                and ws.exists_file(SHARED_TYPES)
+            ):
+                parts.append(
+                    "The app's shared types (use them where they fit):\n\n"
+                    + ws.snapshot([SHARED_TYPES], max_chars=8_000)
+                )
             if edit_mode:
-                parts.append(f"Current content of {path}:\n<file path=\"{path}\">\n"
-                             f"{current}\n</file>")
+                parts.append(
+                    f'Current content of {path}:\n<file path="{path}">\n{current}\n</file>'
+                )
                 parts.append(f"Now change `{path}` — {f['purpose']}")
             else:
                 parts.append(f"Now write `{path}` — {f['purpose']}")
@@ -169,8 +189,13 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
                 try:
                     content = apply_edits(current or "", blocks)
                 except EditError as e:
-                    await emit({"type": "status", "agent": "coder",
-                                "message": f"Diff for {path} didn't apply ({e}); rewriting the file"})
+                    await emit(
+                        {
+                            "type": "status",
+                            "agent": "coder",
+                            "message": f"Diff for {path} didn't apply ({e}); rewriting the file",
+                        }
+                    )
                     parts[-1] = f"Now write the complete updated `{path}` — {f['purpose']}"
                     text = await generate(path, parts, "coder")
             if content is None:
@@ -182,12 +207,20 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
             ws.write(path, content)
             written.append(path)
             new_deps.extend(parse_dependencies(text))
-            await emit({"type": "file_written", "agent": "coder", "path": path,
-                        "lines": content.count("\n"), "content": content})
+            await emit(
+                {
+                    "type": "file_written",
+                    "agent": "coder",
+                    "path": path,
+                    "lines": content.count("\n"),
+                    "content": content,
+                }
+            )
             if per_file_commits:
                 is_new = current is None or intent == "new_app"
-                await history.commit(ws, history.file_commit_message(path, f["purpose"], is_new),
-                                     [path])
+                await history.commit(
+                    ws, history.file_commit_message(path, f["purpose"], is_new), [path]
+                )
 
     try:
         for level in order_files(plan):

@@ -86,10 +86,16 @@ async def test_a_run_reads_the_setting_once_and_announces_it(monkeypatch, projec
 
 
 def test_run_state_carries_the_mode():
-    run = chat.ProjectRun(events=[{"type": "agent_start"}], partial_reply="Hel", human_imitation=False)
-    assert run.state_event() == {"type": "run_state", "running": True,
-                                 "events": [{"type": "agent_start"}], "partial_reply": "Hel",
-                                 "human_imitation": False}
+    run = chat.ProjectRun(
+        events=[{"type": "agent_start"}], partial_reply="Hel", human_imitation=False
+    )
+    assert run.state_event() == {
+        "type": "run_state",
+        "running": True,
+        "events": [{"type": "agent_start"}],
+        "partial_reply": "Hel",
+        "human_imitation": False,
+    }
 
 
 async def test_start_run_clears_the_previous_runs_events(monkeypatch, project_id):

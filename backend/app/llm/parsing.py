@@ -42,7 +42,7 @@ def parse_files(text: str) -> list[ParsedFile]:
         start = m.end()
         limit = opens[i + 1].start() if i + 1 < len(opens) else len(text)
         close = _FILE_CLOSE_RE.search(text, start, limit)
-        body = text[start: close.start() if close else limit]
+        body = text[start : close.start() if close else limit]
         # A stray fence that wraps the *whole* response can leave a trailing ``` here.
         if not close:
             body = re.sub(r"\n\s*```\s*$", "", body.rstrip())
@@ -96,8 +96,8 @@ def _blocks(body: str) -> list[EditBlock]:
         if not d:
             break  # SEARCH part still streaming: nothing to apply yet
         r = _REPLACE_RE.search(body, d.end())
-        search = body[s.end() + 1: d.start()]
-        replace = body[d.end() + 1: r.start() if r else len(body)]
+        search = body[s.end() + 1 : d.start()]
+        replace = body[d.end() + 1 : r.start() if r else len(body)]
         blocks.append(EditBlock(search.rstrip("\n"), replace.rstrip("\n"), complete=r is not None))
         if not r:
             break
@@ -112,8 +112,8 @@ def parse_edits(text: str) -> dict[str, list[EditBlock]]:
     opens = list(_EDIT_OPEN_RE.finditer(text))
     for i, m in enumerate(opens):
         end = opens[i + 1].start() if i + 1 < len(opens) else len(text)
-        close = re.search(r"</edit\s*>", text[m.end(): end], re.IGNORECASE)
-        body = text[m.end(): m.end() + close.start()] if close else text[m.end(): end]
+        close = re.search(r"</edit\s*>", text[m.end() : end], re.IGNORECASE)
+        body = text[m.end() : m.end() + close.start()] if close else text[m.end() : end]
         result.setdefault(_clean_path(m.group(1)), []).extend(_blocks(body))
     return result
 
@@ -183,8 +183,11 @@ def add_imports(content: str, imports: str) -> str:
     """Insert import lines after the file's existing imports, skipping exact duplicates."""
     lines = content.split("\n")
     present = {line.strip() for line in lines}
-    new = [line for line in imports.strip("\n").split("\n")
-           if line.strip() not in present or not line.strip()]
+    new = [
+        line
+        for line in imports.strip("\n").split("\n")
+        if line.strip() not in present or not line.strip()
+    ]
     if not any(line.strip() for line in new):
         return content
     at = _imports_end(lines)
@@ -205,8 +208,10 @@ def apply_edit(content: str, block: EditBlock) -> str:
     if not spans:
         raise EditError(f"SEARCH text not found as whole lines: {first!r}")
     if len(spans) > 1:
-        raise EditError(f"SEARCH text matches {len(spans)} places: {first!r}; "
-                        "include more lines so it is unique")
+        raise EditError(
+            f"SEARCH text matches {len(spans)} places: {first!r}; "
+            "include more lines so it is unique"
+        )
     start, end = spans[0]
     return content[:start] + block.replace + content[end:]
 
@@ -229,7 +234,7 @@ def current_block(text: str) -> tuple[str, str, str] | None:
     if not opens:
         return None
     m = opens[-1]
-    body = text[m.end():]
+    body = text[m.end() :]
     body = re.split(r"</(?:file|edit)\s*>", body, maxsplit=1, flags=re.IGNORECASE)[0]
     return m.group(1).lower(), _clean_path(m.group(2)), body
 
@@ -283,7 +288,7 @@ def extract_json(text: str) -> dict | list:
                 elif ch == closer:
                     depth -= 1
                     if depth == 0:
-                        snippet = cand[start: idx + 1]
+                        snippet = cand[start : idx + 1]
                         # Trailing commas are a common local-model mistake.
                         snippet = re.sub(r",\s*([}\]])", r"\1", snippet)
                         try:

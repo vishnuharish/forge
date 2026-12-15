@@ -54,7 +54,9 @@ def list_projects(session: Session = Depends(get_session)):
 
 @router.post("")
 async def create_project(body: ProjectCreate, session: Session = Depends(get_session)):
-    project = Project(name=body.name or _name_from_prompt(body.prompt), description=body.prompt[:500])
+    project = Project(
+        name=body.name or _name_from_prompt(body.prompt), description=body.prompt[:500]
+    )
     ws = Workspace(project.id)
     ws.create_from_template()
     await history.init_repo(ws)
@@ -116,6 +118,7 @@ def touch_project(session: Session, project_id: str) -> None:
 
 # ---------- files ----------
 
+
 @router.get("/{project_id}/files")
 def list_files(project_id: str, session: Session = Depends(get_session)):
     _get_project(session, project_id)
@@ -168,7 +171,9 @@ def get_preferences(project_id: str, session: Session = Depends(get_session)):
 
 
 @router.put("/{project_id}/preferences")
-def put_preferences(project_id: str, body: PreferencesUpdate, session: Session = Depends(get_session)):
+def put_preferences(
+    project_id: str, body: PreferencesUpdate, session: Session = Depends(get_session)
+):
     """Saved now; a build already running keeps the mode it started with."""
     _get_project(session, project_id)
     try:
@@ -186,6 +191,7 @@ def put_preferences(project_id: str, body: PreferencesUpdate, session: Session =
 
 
 # ---------- preview ----------
+
 
 @router.get("/{project_id}/preview")
 def preview_status(project_id: str):

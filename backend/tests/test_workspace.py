@@ -18,9 +18,17 @@ def test_template_copied(ws):
     assert not any(f.startswith("node_modules") for f in files)
 
 
-@pytest.mark.parametrize("bad", [
-    "../evil.ts", "src/../../evil.ts", "/etc/passwd", "node_modules/x.js", "", "a\x00b",
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "../evil.ts",
+        "src/../../evil.ts",
+        "/etc/passwd",
+        "node_modules/x.js",
+        "",
+        "a\x00b",
+    ],
+)
 def test_path_traversal_rejected(ws, bad):
     with pytest.raises(WorkspaceError):
         ws.write(bad, "x")
@@ -64,8 +72,10 @@ def test_order_files_cycle():
 
 
 def test_parse_tsc():
-    out = ("src/App.tsx(12,5): error TS2322: Type 'string' is not assignable to type 'number'.\n"
-           "Found 1 error.")
+    out = (
+        "src/App.tsx(12,5): error TS2322: Type 'string' is not assignable to type 'number'.\n"
+        "Found 1 error."
+    )
     [e] = parse_tsc(out)
     assert (e.file, e.line) == ("src/App.tsx", 12)
     assert "TS2322" in e.message

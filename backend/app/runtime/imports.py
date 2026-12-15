@@ -24,14 +24,18 @@ _RESOLVE_SUFFIXES = (".ts", ".tsx", ".js", ".jsx")
 _BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
 _LINE_COMMENT_RE = re.compile(r"^\s*//.*$", re.M)
 _DEFAULT_DECL_RE = re.compile(
-    r"^\s*export\s+default\s+(?:async\s+)?(?:function\s*\*?|class)\s*([A-Za-z_$][\w$]*)?", re.M)
+    r"^\s*export\s+default\s+(?:async\s+)?(?:function\s*\*?|class)\s*([A-Za-z_$][\w$]*)?", re.M
+)
 _DEFAULT_NAME_RE = re.compile(r"^\s*export\s+default\s+([A-Za-z_$][\w$]*)\s*;?\s*$", re.M)
 _DEFAULT_ANY_RE = re.compile(r"^\s*export\s+default\b", re.M)
 _VALUE_DECL_RE = re.compile(
     r"^\s*export\s+(?:declare\s+)?(?:async\s+)?"
     r"(?:function\s*\*?|const\s+enum|const|let|var|(?:abstract\s+)?class|enum)\s+([A-Za-z_$][\w$]*)",
-    re.M)
-_TYPE_DECL_RE = re.compile(r"^\s*export\s+(?:declare\s+)?(?:interface|type)\s+([A-Za-z_$][\w$]*)", re.M)
+    re.M,
+)
+_TYPE_DECL_RE = re.compile(
+    r"^\s*export\s+(?:declare\s+)?(?:interface|type)\s+([A-Za-z_$][\w$]*)", re.M
+)
 _EXPORT_LIST_RE = re.compile(r"^\s*export\s+(type\s+)?\{([^}]*)\}", re.M)
 
 
@@ -134,7 +138,8 @@ def exports_manifest(ws: Workspace, paths: list[str], max_chars: int = 1500) -> 
 
 _IMPORT_STMT_RE = re.compile(
     r"""^[ \t]*import\s+(?P<type>type\s+)?(?P<clause>[^;'"]*?)\s*from\s*(?P<q>["'])(?P<spec>[^"']+)(?P=q)[ \t]*;?""",
-    re.M)
+    re.M,
+)
 
 
 @dataclass
@@ -184,8 +189,10 @@ def parse_imports(text: str) -> list[ImportStmt]:
                     continue
                 is_type = item.startswith("type ")
                 imported, _, local = item.removeprefix("type ").partition(" as ")
-                stmt.names.append(ImportName(imported.strip(), (local or imported).strip(), is_type))
-            clause = (clause[:braces.start()] + clause[braces.end():]).strip()
+                stmt.names.append(
+                    ImportName(imported.strip(), (local or imported).strip(), is_type)
+                )
+            clause = (clause[: braces.start()] + clause[braces.end() :]).strip()
         for part in (p.strip() for p in clause.split(",")):
             if part.startswith("*"):
                 stmt.namespace = part.split(" as ", 1)[-1].strip()
@@ -198,13 +205,14 @@ def parse_imports(text: str) -> list[ImportStmt]:
 def _replace_spans(text: str, edits: list[tuple[int, int, str]]) -> str:
     """Apply (start, end, replacement) edits; an empty replacement also drops its newline."""
     for start, end, new in sorted(edits, reverse=True):
-        if not new and text[end:end + 1] == "\n":
+        if not new and text[end : end + 1] == "\n":
             end += 1
         text = text[:start] + new + text[end:]
     return text
 
 
 # ------------------------------------------------------------------ automatic fixes
+
 
 @dataclass
 class AutofixResult:
@@ -236,7 +244,9 @@ def fix_type_only_value_import(_ws: Workspace, _path: str, text: str, error: dic
         item = next((n for n in s.names if n.local == name and n.is_type), None)
         if item and not s.type_only:
             item.is_type = False
-            return _replace_spans(text, [(s.start, s.end, s.render())]), f"`{name}` imported as a value"
+            return _replace_spans(
+                text, [(s.start, s.end, s.render())]
+            ), f"`{name}` imported as a value"
         if not s.type_only:
             continue
         moved_default = s.default == name
@@ -249,12 +259,18 @@ def fix_type_only_value_import(_ws: Workspace, _path: str, text: str, error: dic
         else:
             s.names.remove(item)
             item.is_type = False
-        value = next((v for v in stmts if v.spec == s.spec and not v.type_only
-                      and not v.namespace), None)
+        value = next(
+            (v for v in stmts if v.spec == s.spec and not v.type_only and not v.namespace), None
+        )
         if value is None:
-            value = ImportStmt(s.start, s.end, s.spec, s.quote,
-                               default=name if moved_default else None,
-                               names=[] if moved_default else [item])
+            value = ImportStmt(
+                s.start,
+                s.end,
+                s.spec,
+                s.quote,
+                default=name if moved_default else None,
+                names=[] if moved_default else [item],
+            )
             rest = s.render()
             new = f"{rest}\n{value.render()}" if rest else value.render()
             return _replace_spans(text, [(s.start, s.end, new)]), f"`{name}` imported as a value"
@@ -264,21 +280,54 @@ def fix_type_only_value_import(_ws: Workspace, _path: str, text: str, error: dic
             value.default = name
         else:
             value.names.append(item)
-        return (_replace_spans(text, [(s.start, s.end, s.render()), (value.start, value.end, value.render())]),
-                f"`{name}` imported as a value")
+        return (
+            _replace_spans(
+                text, [(s.start, s.end, s.render()), (value.start, value.end, value.render())]
+            ),
+            f"`{name}` imported as a value",
+        )
     return None
 
 
 SHARED_TYPES = "src/types.ts"
 REACT_VALUES = {
-    "useState", "useEffect", "useLayoutEffect", "useMemo", "useCallback", "useRef", "useContext",
-    "useReducer", "useId", "useTransition", "useDeferredValue", "useSyncExternalStore",
-    "useImperativeHandle", "useActionState", "useOptimistic", "use", "createContext", "forwardRef",
-    "memo", "lazy", "startTransition", "Fragment", "Suspense", "StrictMode",
+    "useState",
+    "useEffect",
+    "useLayoutEffect",
+    "useMemo",
+    "useCallback",
+    "useRef",
+    "useContext",
+    "useReducer",
+    "useId",
+    "useTransition",
+    "useDeferredValue",
+    "useSyncExternalStore",
+    "useImperativeHandle",
+    "useActionState",
+    "useOptimistic",
+    "use",
+    "createContext",
+    "forwardRef",
+    "memo",
+    "lazy",
+    "startTransition",
+    "Fragment",
+    "Suspense",
+    "StrictMode",
 }
 REACT_TYPES = {
-    "ReactNode", "ReactElement", "FC", "PropsWithChildren", "ComponentProps", "CSSProperties",
-    "Dispatch", "SetStateAction", "ChangeEvent", "FormEvent", "RefObject",
+    "ReactNode",
+    "ReactElement",
+    "FC",
+    "PropsWithChildren",
+    "ComponentProps",
+    "CSSProperties",
+    "Dispatch",
+    "SetStateAction",
+    "ChangeEvent",
+    "FormEvent",
+    "RefObject",
 }
 
 
@@ -293,16 +342,29 @@ def _quote_style(stmts: list[ImportStmt]) -> str:
     return "'" if quotes.count("'") > quotes.count('"') else '"'
 
 
-def _add_import(ws: Workspace, path: str, text: str, name: str, *, module: str | None,
-                spec: str, default: bool = False, is_type: bool = False) -> str:
+def _add_import(
+    ws: Workspace,
+    path: str,
+    text: str,
+    name: str,
+    *,
+    module: str | None,
+    spec: str,
+    default: bool = False,
+    is_type: bool = False,
+) -> str:
     """Add `name` to an existing import of the same module if there is one, else a new line.
 
     `module` is the project file `spec` points to (None for packages), so `./types` and
     `@/types` count as the same module.
     """
     stmts = parse_imports(text)
-    same = [s for s in stmts if (resolve_module(ws, path, s.spec) == module if module else s.spec == spec)
-            and not s.namespace]
+    same = [
+        s
+        for s in stmts
+        if (resolve_module(ws, path, s.spec) == module if module else s.spec == spec)
+        and not s.namespace
+    ]
     for s in same:
         if default:
             if s.default is None and not s.type_only:
@@ -324,11 +386,14 @@ def fix_missing_name(ws: Workspace, path: str, text: str, error: dict):
     name = _first_quoted(error)
     if not name or not name.isidentifier():
         return None
-    if any(n.local == name for s in parse_imports(text) for n in s.names) or \
-            any(name in (s.default, s.namespace) for s in parse_imports(text)):
+    if any(n.local == name for s in parse_imports(text) for n in s.names) or any(
+        name in (s.default, s.namespace) for s in parse_imports(text)
+    ):
         return None  # already imported: the error has another cause
     if name in REACT_VALUES or name in REACT_TYPES:
-        new = _add_import(ws, path, text, name, module=None, spec="react", is_type=name in REACT_TYPES)
+        new = _add_import(
+            ws, path, text, name, module=None, spec="react", is_type=name in REACT_TYPES
+        )
         return new, f"imported `{name}` from react"
     found: list[tuple[str, str]] = []  # (file, "default" | "value" | "type")
     for other in ws.source_files():
@@ -350,8 +415,16 @@ def fix_missing_name(ws: Workspace, path: str, text: str, error: dict):
         return None  # unknown (a typo?) or ambiguous: leave it to the Fixer
     other, kind = found[0]
     spec = module_spec(other)
-    new = _add_import(ws, path, text, name, module=other, spec=spec,
-                      default=kind == "default", is_type=kind == "type")
+    new = _add_import(
+        ws,
+        path,
+        text,
+        name,
+        module=other,
+        spec=spec,
+        default=kind == "default",
+        is_type=kind == "type",
+    )
     return new, f"imported `{name}` from {spec}"
 
 
@@ -362,7 +435,7 @@ def _import_at_line(text: str, line: int) -> ImportStmt | None:
     """The import statement that contains the error's line (imports can span lines)."""
     if line < 1:
         return None
-    offset = sum(len(row) + 1 for row in text.split("\n")[:line - 1])
+    offset = sum(len(row) + 1 for row in text.split("\n")[: line - 1])
     return next((s for s in parse_imports(text) if s.start <= offset <= s.end), None)
 
 
@@ -389,19 +462,25 @@ def fix_import_kind(ws: Workspace, path: str, text: str, error: dict):
         item = m and next((n for n in stmt.names if n.imported == m.group(1)), None)
         if not item or stmt.default is not None or item.imported in ex.names():
             return None
-        if ex.default != item.imported and not (ex.has_default and "import " + item.local in message):
+        if ex.default != item.imported and not (
+            ex.has_default and "import " + item.local in message
+        ):
             return None  # the default export is something else: not a simple rename
         stmt.names.remove(item)
         stmt.default = item.local
-        return (_replace_spans(text, [(stmt.start, stmt.end, stmt.render())]),
-                f"`{item.local}` imported as the default export of {stmt.spec}")
+        return (
+            _replace_spans(text, [(stmt.start, stmt.end, stmt.render())]),
+            f"`{item.local}` imported as the default export of {stmt.spec}",
+        )
     name = stmt.default
     if not name or ex.has_default or name not in ex.names():
         return None
     stmt.default = None
     stmt.names.insert(0, ImportName(name, name, name in ex.types and not stmt.type_only))
-    return (_replace_spans(text, [(stmt.start, stmt.end, stmt.render())]),
-            f"`{name}` imported as a named export of {stmt.spec}")
+    return (
+        _replace_spans(text, [(stmt.start, stmt.end, stmt.render())]),
+        f"`{name}` imported as a named export of {stmt.spec}",
+    )
 
 
 def _is_local(spec: str) -> bool:
@@ -456,8 +535,11 @@ def fix_missing_module(ws: Workspace, path: str, text: str, error: dict):
 
 
 def _missing_target(path: str, spec: str) -> str:
-    base = ("src/" + spec[2:]) if spec.startswith("@/") else \
-        posixpath.normpath(posixpath.join(posixpath.dirname(path), spec))
+    base = (
+        ("src/" + spec[2:])
+        if spec.startswith("@/")
+        else posixpath.normpath(posixpath.join(posixpath.dirname(path), spec))
+    )
     return base if posixpath.splitext(base)[1] in SOURCE_SUFFIXES else base + ".ts"
 
 
@@ -477,8 +559,10 @@ def missing_module_notes(ws: Workspace, errors: list[dict]) -> str:
             continue
         if resolve_module(ws, path, spec):
             continue
-        entry = needed.setdefault(_missing_target(path, spec), {
-            "spec": spec, "default": set(), "values": set(), "types": set(), "by": []})
+        entry = needed.setdefault(
+            _missing_target(path, spec),
+            {"spec": spec, "default": set(), "values": set(), "types": set(), "by": []},
+        )
         if path not in entry["by"]:
             entry["by"].append(path)
         for s in _imports_of(text, spec):
@@ -488,15 +572,22 @@ def missing_module_notes(ws: Workspace, errors: list[dict]) -> str:
                 entry["types" if (n.is_type or s.type_only) else "values"].add(n.imported)
     lines = []
     for target, e in needed.items():
-        exports = [f"default {d}" for d in sorted(e["default"])] + sorted(e["values"]) \
+        exports = (
+            [f"default {d}" for d in sorted(e["default"])]
+            + sorted(e["values"])
             + [f"type {t}" for t in sorted(e["types"])]
-        lines.append(f"- `{e['spec']}` does not exist. Create `{target}` exporting: "
-                     f"{', '.join(exports) or '(nothing imported by name)'}. "
-                     f"Imported by: {', '.join(e['by'])}.")
+        )
+        lines.append(
+            f"- `{e['spec']}` does not exist. Create `{target}` exporting: "
+            f"{', '.join(exports) or '(nothing imported by name)'}. "
+            f"Imported by: {', '.join(e['by'])}."
+        )
     if not lines:
         return ""
-    return ("Missing modules (no existing file exports these names, so write the file as a "
-            "<file> block, matching how the importers use each name):\n" + "\n".join(lines))
+    return (
+        "Missing modules (no existing file exports these names, so write the file as a "
+        "<file> block, matching how the importers use each name):\n" + "\n".join(lines)
+    )
 
 
 RULES: dict[str, Rule] = {
@@ -518,8 +609,12 @@ def autofix(ws: Workspace, errors: list[dict]) -> AutofixResult:
     for error in errors:
         rule = RULES.get(error_code(error))
         path = error.get("file") or ""
-        if rule is None or not path.startswith("src/") or path in _UNEDITABLE \
-                or not path.endswith(SOURCE_SUFFIXES):
+        if (
+            rule is None
+            or not path.startswith("src/")
+            or path in _UNEDITABLE
+            or not path.endswith(SOURCE_SUFFIXES)
+        ):
             continue
         try:
             text = ws.read(path)

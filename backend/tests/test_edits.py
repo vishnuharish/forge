@@ -122,16 +122,22 @@ async def test_coder_uses_diffs_and_falls_back(monkeypatch):
     ws.write("src/App.tsx", SRC)
     ws.write("src/Footer.tsx", "export function Footer() {\n  return <footer>old</footer>;\n}\n")
     bad_edit = EDIT.replace("src/App.tsx", "src/Footer.tsx")  # SEARCH won't match Footer
-    plan = {"files": [{"path": "src/App.tsx", "purpose": "purple header"},
-                      {"path": "src/Footer.tsx", "purpose": "new footer text"}]}
+    plan = {
+        "files": [
+            {"path": "src/App.tsx", "purpose": "purple header"},
+            {"path": "src/Footer.tsx", "purpose": "new footer text"},
+        ]
+    }
     fakes = {
         "router": FakeListChatModel(responses=['{"intent": "edit"}']),
         "architect": FakeListChatModel(responses=[json.dumps(plan)]),
-        "coder": FakeListChatModel(responses=[
-            EDIT,
-            bad_edit,
-            '<file path="src/Footer.tsx">export function Footer() {\n  return <footer>new</footer>;\n}\n</file>',
-        ]),
+        "coder": FakeListChatModel(
+            responses=[
+                EDIT,
+                bad_edit,
+                '<file path="src/Footer.tsx">export function Footer() {\n  return <footer>new</footer>;\n}\n</file>',
+            ]
+        ),
         "responder": FakeListChatModel(responses=["Done."]),
     }
     events = []
@@ -148,13 +154,16 @@ async def test_coder_uses_diffs_and_falls_back(monkeypatch):
 
 # ---------------------------------------------------------------- edits must land in one clear place
 
-DASH = ('import { useState } from "react";\nimport {\n  Card,\n} from "./Card";\n\n'
-        "export default function Dashboard() {\n  return (\n    <div>\n      <div>Balance</div>\n"
-        "      <div>Balance</div>\n    </div>\n  );\n}\n")
+DASH = (
+    'import { useState } from "react";\nimport {\n  Card,\n} from "./Card";\n\n'
+    "export default function Dashboard() {\n  return (\n    <div>\n      <div>Balance</div>\n"
+    "      <div>Balance</div>\n    </div>\n  );\n}\n"
+)
 
 
 def block(search, replace):
     from app.llm.parsing import EditBlock
+
     return EditBlock(search, replace)
 
 
@@ -172,7 +181,9 @@ def test_search_inside_a_line_is_not_applied():
 
 
 def test_empty_search_adds_imports_after_the_existing_ones():
-    out = apply_edits(DASH, [block("", 'import { Bell } from "lucide-react";\nimport { useState } from "react";')])
+    out = apply_edits(
+        DASH, [block("", 'import { Bell } from "lucide-react";\nimport { useState } from "react";')]
+    )
     lines = out.split("\n")
     assert lines[4] == 'import { Bell } from "lucide-react";'  # after the multi-line import
     assert out.count('import { useState } from "react";') == 1  # no duplicate
