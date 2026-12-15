@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
-import { Group, Panel, Separator } from "react-resizable-panels";
 import { Code2, ExternalLink, Eye, FileText, Keyboard, Monitor, RotateCw, Smartphone } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Group, Panel, Separator } from "react-resizable-panels";
+import { useLocation, useParams } from "react-router-dom";
 import ChatPanel from "../components/ChatPanel";
 import CodeView from "../components/CodeView";
 import Logo from "../components/Logo";
 import PreviewFrame, { usePreview } from "../components/PreviewFrame";
 import SpecView from "../components/SpecView";
 import { api } from "../lib/api";
-import { useChat } from "../lib/useChat";
 import { useWorkspace } from "../lib/store";
+import { useChat } from "../lib/useChat";
 
 /** One page per project: keyed by id so moving to another project starts with fresh state
  *  (tab, run mode, pending return to the preview) instead of the previous project's. */
@@ -22,9 +22,7 @@ function ProjectView({ id }: { id: string }) {
   const location = useLocation();
   // The first prompt arrives via navigation state from Home. Capture once, then clear it so
   // a page reload doesn't send it again.
-  const [initialPrompt] = useState<string | null>(
-    () => (location.state as { prompt?: string } | null)?.prompt ?? null,
-  );
+  const [initialPrompt] = useState<string | null>(() => (location.state as { prompt?: string } | null)?.prompt ?? null);
   useEffect(() => {
     if (initialPrompt) window.history.replaceState({}, "");
   }, [initialPrompt]);
@@ -157,7 +155,13 @@ function ProjectView({ id }: { id: string }) {
             <RotateCw className="h-4 w-4" />
           </IconButton>
           {preview?.url && (
-            <a href={preview.url} target="_blank" rel="noreferrer" title="Open in new tab" className="rounded p-1.5 hover:bg-zinc-800 hover:text-zinc-100">
+            <a
+              href={preview.url}
+              target="_blank"
+              rel="noreferrer"
+              title="Open in new tab"
+              className="rounded p-1.5 hover:bg-zinc-800 hover:text-zinc-100"
+            >
               <ExternalLink className="h-4 w-4" />
             </a>
           )}

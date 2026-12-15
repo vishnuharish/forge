@@ -24,7 +24,7 @@ npm run build                 # type-check + production build
 ```bash
 cd backend && uv run pytest
 ```
-Expected: 140 tests pass (verified 2026-12-15, US-7.1 R3). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
+Expected: 141 tests pass (verified 2026-12-15, US-7.1 R4). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
 
 ## Manual Integration Test
 1. Start backend and frontend; open **Models** and click *Test* for each agent's model.

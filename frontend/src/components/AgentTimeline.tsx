@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   AlertTriangle,
   Brain,
@@ -15,6 +14,7 @@ import {
   Wrench,
   XCircle,
 } from "lucide-react";
+import { useState } from "react";
 import type { AgentEvent, BuildError } from "../lib/api";
 
 const AGENT_META: Record<string, { name: string; icon: typeof Brain; color: string }> = {
@@ -84,13 +84,7 @@ export function buildSteps(events: AgentEvent[]): Step[] {
   return steps;
 }
 
-export default function AgentTimeline({
-  events,
-  live = false,
-}: {
-  events: AgentEvent[];
-  live?: boolean;
-}) {
+export default function AgentTimeline({ events, live = false }: { events: AgentEvent[]; live?: boolean }) {
   const steps = buildSteps(events);
   const [open, setOpen] = useState(live);
   if (!steps.length) return null;
@@ -111,13 +105,14 @@ export default function AgentTimeline({
           ) : (
             <Check className="h-3.5 w-3.5 text-emerald-400" />
           )}
-          {steps.length} agent steps ·{" "}
-          {steps.reduce((n, s) => n + s.files.filter((f) => f.done).length, 0)} files changed
+          {steps.length} agent steps · {steps.reduce((n, s) => n + s.files.filter((f) => f.done).length, 0)} files
+          changed
         </button>
       )}
       {showAll && (
         <ol className={`space-y-2 px-3 pb-3 ${live ? "pt-3" : ""}`}>
           {steps.map((s, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the list only grows at the end, so an index always names the same item
             <StepRow key={i} step={s} running={live && !s.done} />
           ))}
         </ol>
@@ -178,6 +173,7 @@ function StepRow({ step, running }: { step: Step; running: boolean }) {
         {step.errors.length > 0 && (
           <ul className="mt-1 space-y-0.5 font-mono text-red-300/80">
             {step.errors.slice(0, 5).map((e, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the list only grows at the end, so an index always names the same item
               <li key={i} className="truncate" title={e.message}>
                 {e.file ? `${e.file}:${e.line} ` : ""}
                 {e.message.split("\n")[0]}
@@ -188,6 +184,7 @@ function StepRow({ step, running }: { step: Step; running: boolean }) {
         )}
         {step.notes.map((n, i) => (
           <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: the list only grows at the end, so an index always names the same item
             key={i}
             className={`mt-1 flex items-start gap-1 ${
               n.kind === "status" ? "text-zinc-500" : n.kind === "warning" ? "text-amber-300/80" : "text-red-300"

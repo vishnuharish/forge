@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { AlertTriangle, Loader2, Play } from "lucide-react";
+import { useEffect, useState } from "react";
 import { api, type PreviewStatus } from "../lib/api";
 import { useWorkspace } from "../lib/store";
 
@@ -49,7 +49,7 @@ export default function PreviewFrame({
   const previewVersion = useWorkspace((s) => s.previewVersion);
   const [restarting, setRestarting] = useState(false);
 
-  if (!status || status.status !== "running" || !status.url) {
+  if (status?.status !== "running" || !status.url) {
     const err = status?.status === "error";
     return (
       <div className="grid h-full place-items-center bg-zinc-900 p-6 text-sm text-zinc-400">

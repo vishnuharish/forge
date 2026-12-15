@@ -26,7 +26,7 @@ Tooling first, so each later refactor is checked by it.
 - [x] **R1 Python lint**: `ruff` (dev dependency + config in `pyproject.toml`), fix the lint findings. (NFR-13)
 - [x] **R2 Python format**: `ruff format` across `backend/`; a mechanical commit only. (NFR-13)
 - [x] **R3 Python types**: `mypy` config for `backend/app`; fix the type errors. (NFR-13)
-- [ ] **R4 Frontend lint and format**: ESLint (flat config, typescript-eslint, react-hooks) + Prettier; `npm run lint` and `npm run format`; fix the findings. (NFR-14)
+- [x] **R4 Frontend lint and format**: Biome (lint with React hooks rules, format, import order; replaces the planned ESLint + Prettier, which cannot run on TypeScript 7); `npm run lint`, `npm run format`, `npm run check`; fix the findings. (NFR-14)
 - [ ] **R5 Frontend tests setup and tests**: Vitest; pull the chat event handling out of `useChat` into a pure function; tests for it, the workspace store and the typewriter. (NFR-18)
 - [ ] **R6 One check command**: `scripts/check.sh`, running every check; documented in the README. (NFR-15)
 - [ ] **R7 Split `runtime/imports.py`**: a package with exports, import statements, autofix rules and missing-module notes; same public API. (NFR-16)

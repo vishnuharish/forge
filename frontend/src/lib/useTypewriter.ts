@@ -83,9 +83,9 @@ export function useTypewriter(target: string, initial: string, resetKey: string)
   const targetRef = useRef(target);
   targetRef.current = target;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restart only for a new file (resetKey), not when `initial` changes under it
   useEffect(() => {
     setState({ text: initial, caret: 0 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
 
   useEffect(() => {

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Editor, { type OnMount } from "@monaco-editor/react";
 import { ChevronDown, ChevronRight, FileCode2, Folder, GitCommitHorizontal, Save } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type Commit } from "../lib/api";
-import { useWorkspace, type LiveFile } from "../lib/store";
+import { type LiveFile, useWorkspace } from "../lib/store";
 import { useTypewriter } from "../lib/useTypewriter";
 
 type MonacoEditor = Parameters<OnMount>[0];
@@ -15,31 +15,38 @@ interface TreeNode {
 }
 
 function buildTree(paths: string[]): TreeNode[] {
-  const root: TreeNode = { name: "", path: "", children: [] };
+  const top: TreeNode[] = [];
   for (const p of paths) {
-    let node = root;
     const parts = p.split("/");
-    parts.forEach((part, i) => {
+    let siblings = top;
+    for (const [i, part] of parts.entries()) {
       const isFile = i === parts.length - 1;
-      let child = node.children!.find((c) => c.name === part);
+      let child = siblings.find((c) => c.name === part);
       if (!child) {
         child = { name: part, path: parts.slice(0, i + 1).join("/"), children: isFile ? undefined : [] };
-        node.children!.push(child);
+        siblings.push(child);
       }
-      node = child;
-    });
+      siblings = child.children ?? [];
+    }
   }
-  const sort = (nodes: TreeNode[]) => {
+  // Folders first, then files, each by name.
+  const sort = (nodes: TreeNode[]): TreeNode[] => {
     nodes.sort((a, b) => (!!b.children === !!a.children ? a.name.localeCompare(b.name) : b.children ? 1 : -1));
-    nodes.forEach((n) => n.children && sort(n.children));
+    for (const n of nodes) if (n.children) sort(n.children);
     return nodes;
   };
-  return sort(root.children!);
+  return sort(top);
 }
 
 const LANG: Record<string, string> = {
-  ts: "typescript", tsx: "typescript", js: "javascript", jsx: "javascript",
-  json: "json", css: "css", html: "html", md: "markdown",
+  ts: "typescript",
+  tsx: "typescript",
+  js: "javascript",
+  jsx: "javascript",
+  json: "json",
+  css: "css",
+  html: "html",
+  md: "markdown",
 };
 
 /** `locked`: a build is running. The agents may rewrite any file, so the editor is read-only
@@ -52,10 +59,12 @@ export default function CodeView({ projectId, locked = false }: { projectId: str
   const [saveError, setSaveError] = useState<string | null>(null);
   const dirty = content !== saved;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fileVersion changes when the agents write files; list them again
   useEffect(() => {
     api.listFiles(projectId).then((r) => setFiles(r.files));
   }, [projectId, fileVersion]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload when the file is rewritten (fileVersion), but not on every keystroke (dirty)
   useEffect(() => {
     if (!selectedFile) return;
     if (dirty) return; // don't clobber unsaved manual edits
@@ -66,7 +75,6 @@ export default function CodeView({ projectId, locked = false }: { projectId: str
         setSaved(r.content);
       })
       .catch(() => selectFile(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, selectedFile, fileVersion]);
 
   const save = useCallback(async () => {
@@ -88,63 +96,72 @@ export default function CodeView({ projectId, locked = false }: { projectId: str
       <div className="flex w-56 shrink-0 flex-col border-r border-zinc-800 text-sm">
         <div className="flex-1 overflow-y-auto py-2">
           {tree.map((n) => (
-            <TreeItem key={n.path} node={n} depth={0} selected={liveFile?.path ?? selectedFile} onSelect={(p) => {
-              if (liveFile) return; // agents are typing; the tree follows them
-              if (dirty && !confirm("Discard unsaved changes?")) return;
-              setSaved(content); // allow load
-              selectFile(p);
-            }} />
+            <TreeItem
+              key={n.path}
+              node={n}
+              depth={0}
+              selected={liveFile?.path ?? selectedFile}
+              onSelect={(p) => {
+                if (liveFile) return; // agents are typing; the tree follows them
+                if (dirty && !confirm("Discard unsaved changes?")) return;
+                setSaved(content); // allow load
+                selectFile(p);
+              }}
+            />
           ))}
         </div>
         <HistoryPanel projectId={projectId} version={fileVersion} />
       </div>
-      {liveFile ? <LiveEditor live={liveFile} /> : (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-9 items-center justify-between border-b border-zinc-800 px-3 text-xs text-zinc-400">
-          <span className="font-mono">
-            {selectedFile ?? "Select a file"}
-            {dirty && <span className="ml-1 text-amber-400">●</span>}
-          </span>
-          <div className="flex items-center gap-2">
-            {locked && <span className="text-zinc-500">Read-only while the agents work</span>}
-            {saveError && <span className="text-red-400">{saveError}</span>}
-            <button
-              type="button"
-              onClick={save}
-              disabled={!dirty || locked}
-              className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-zinc-800 disabled:opacity-40"
-            >
-              <Save className="h-3.5 w-3.5" /> Save
-            </button>
+      {liveFile ? (
+        <LiveEditor live={liveFile} />
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-9 items-center justify-between border-b border-zinc-800 px-3 text-xs text-zinc-400">
+            <span className="font-mono">
+              {selectedFile ?? "Select a file"}
+              {dirty && <span className="ml-1 text-amber-400">●</span>}
+            </span>
+            <div className="flex items-center gap-2">
+              {locked && <span className="text-zinc-500">Read-only while the agents work</span>}
+              {saveError && <span className="text-red-400">{saveError}</span>}
+              <button
+                type="button"
+                onClick={save}
+                disabled={!dirty || locked}
+                className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-zinc-800 disabled:opacity-40"
+              >
+                <Save className="h-3.5 w-3.5" /> Save
+              </button>
+            </div>
+          </div>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: catches Ctrl+S from the editor inside; not a control itself */}
+          <div
+            className="flex-1"
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+                e.preventDefault();
+                save();
+              }
+            }}
+          >
+            {selectedFile && (
+              <Editor
+                theme="vs-dark"
+                path={selectedFile}
+                language={LANG[ext] ?? "plaintext"}
+                value={content}
+                onChange={(v) => setContent(v ?? "")}
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 13,
+                  scrollBeyondLastLine: false,
+                  tabSize: 2,
+                  readOnly: locked,
+                }}
+              />
+            )}
           </div>
         </div>
-        <div
-          className="flex-1"
-          onKeyDown={(e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-              e.preventDefault();
-              save();
-            }
-          }}
-        >
-          {selectedFile && (
-            <Editor
-              theme="vs-dark"
-              path={selectedFile}
-              language={LANG[ext] ?? "plaintext"}
-              value={content}
-              onChange={(v) => setContent(v ?? "")}
-              options={{
-                minimap: { enabled: false },
-                fontSize: 13,
-                scrollBeyondLastLine: false,
-                tabSize: 2,
-                readOnly: locked,
-              }}
-            />
-          )}
-        </div>
-      </div>
       )}
     </div>
   );
@@ -161,6 +178,7 @@ function LiveEditor({ live }: { live: LiveFile }) {
   const ext = live.path.split(".").pop() ?? "";
 
   // Follow the caret: keep the edited line in view, highlight it, draw a blinking caret.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: text changes the editor's model, so the decorations are placed again
   useEffect(() => {
     const editor = editorRef.current;
     const model = editor?.getModel();
@@ -174,10 +192,17 @@ function LiveEditor({ live }: { live: LiveFile }) {
         options: { isWholeLine: true, className: "typing-line" },
       },
       ...(caret > 0
-        ? [{
-            range: { startLineNumber: before.lineNumber, startColumn: before.column, endLineNumber: pos.lineNumber, endColumn: pos.column },
-            options: { inlineClassName: "typing-caret" },
-          }]
+        ? [
+            {
+              range: {
+                startLineNumber: before.lineNumber,
+                startColumn: before.column,
+                endLineNumber: pos.lineNumber,
+                endColumn: pos.column,
+              },
+              options: { inlineClassName: "typing-caret" },
+            },
+          ]
         : []),
     ]);
   }, [caret, text]);
@@ -192,7 +217,9 @@ function LiveEditor({ live }: { live: LiveFile }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="flex h-9 items-center gap-2 border-b border-zinc-800 px-3 text-xs text-zinc-400">
-        <span className={`h-2 w-2 rounded-full ${caughtUp && live.done ? "bg-emerald-400" : "animate-pulse bg-indigo-400"}`} />
+        <span
+          className={`h-2 w-2 rounded-full ${caughtUp && live.done ? "bg-emerald-400" : "animate-pulse bg-indigo-400"}`}
+        />
         <span>{AGENT_VERB[live.agent] ?? "Agent is editing"}</span>
         <span className="font-mono text-zinc-300">{live.path}</span>
         {live.base && <span className="text-zinc-600">(diff edit)</span>}
@@ -226,8 +253,13 @@ function HistoryPanel({ projectId, version }: { projectId: string; version: numb
   const [open, setOpen] = useState(false);
   const [commits, setCommits] = useState<Commit[]>([]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: version changes when files are written (new commits)
   useEffect(() => {
-    if (open) api.history(projectId).then((r) => setCommits(r.commits)).catch(() => setCommits([]));
+    if (open)
+      api
+        .history(projectId)
+        .then((r) => setCommits(r.commits))
+        .catch(() => setCommits([]));
   }, [open, projectId, version]);
 
   return (

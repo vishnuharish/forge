@@ -38,8 +38,6 @@ export const useWorkspace = create<WorkspaceStore>((set) => ({
       selectedFile: path,
     })),
   updateLive: (path, target, done = false) =>
-    set((s) =>
-      s.liveFile && s.liveFile.path === path ? { liveFile: { ...s.liveFile, target, done } } : {},
-    ),
+    set((s) => (s.liveFile && s.liveFile.path === path ? { liveFile: { ...s.liveFile, target, done } } : {})),
   endLive: () => set({ liveFile: null }),
 }));

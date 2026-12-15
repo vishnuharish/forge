@@ -105,16 +105,13 @@ const json = (body: unknown) => JSON.stringify(body);
 
 export const api = {
   listProjects: () => req<Project[]>("/api/projects"),
-  createProject: (prompt: string) =>
-    req<Project>("/api/projects", { method: "POST", body: json({ prompt }) }),
+  createProject: (prompt: string) => req<Project>("/api/projects", { method: "POST", body: json({ prompt }) }),
   getProject: (id: string) => req<{ project: Project; messages: Message[] }>(`/api/projects/${id}`),
   deleteProject: (id: string) => req(`/api/projects/${id}`, { method: "DELETE" }),
 
   listFiles: (id: string) => req<{ files: string[] }>(`/api/projects/${id}/files`),
   readFile: (id: string, path: string) =>
-    req<{ path: string; content: string }>(
-      `/api/projects/${id}/file?path=${encodeURIComponent(path)}`,
-    ),
+    req<{ path: string; content: string }>(`/api/projects/${id}/file?path=${encodeURIComponent(path)}`),
   writeFile: (id: string, path: string, content: string) =>
     req(`/api/projects/${id}/file`, { method: "PUT", body: json({ path, content }) }),
 
@@ -125,8 +122,7 @@ export const api = {
     req<ProjectPreferences>(`/api/projects/${id}/preferences`, { method: "PUT", body: json(prefs) }),
 
   previewStatus: (id: string) => req<PreviewStatus>(`/api/projects/${id}/preview`),
-  previewStart: (id: string) =>
-    req<PreviewStatus>(`/api/projects/${id}/preview/start`, { method: "POST" }),
+  previewStart: (id: string) => req<PreviewStatus>(`/api/projects/${id}/preview/start`, { method: "POST" }),
 
   getSettings: () => req<SettingsData>("/api/settings"),
   saveSettings: (values: Record<string, string>) =>

@@ -1,6 +1,6 @@
+import { ArrowLeft, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
 import Logo from "../components/Logo";
 import { api, type ModelsData } from "../lib/api";
 
@@ -36,6 +36,7 @@ export default function SettingsPage() {
 
   const loadModels = () => api.listModels().then(setModels);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: load once when the page opens
   useEffect(() => {
     api.getSettings().then((s) => {
       setAgents(s.agents);
@@ -49,7 +50,7 @@ export default function SettingsPage() {
   const applyToAll = (spec: string) => {
     setValues((v) => {
       const next = { ...v };
-      agents.forEach((a) => (next[`model.${a}`] = spec));
+      for (const a of agents) next[`model.${a}`] = spec;
       return next;
     });
   };
@@ -92,27 +93,39 @@ export default function SettingsPage() {
         <div>
           <h1 className="text-2xl font-semibold">Models</h1>
           <p className="mt-1 text-sm text-zinc-400">
-            Each agent can use a different model. Mix local models for cheap steps with Claude for the hard ones,
-            or run everything locally.
+            Each agent can use a different model. Mix local models for cheap steps with Claude for the hard ones, or run
+            everything locally.
           </p>
         </div>
 
         <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-medium">Local servers</h2>
-            <button type="button" onClick={loadModels} className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-100">
+            <button
+              type="button"
+              onClick={loadModels}
+              className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-100"
+            >
               <RefreshCw className="h-3.5 w-3.5" /> Refresh models
             </button>
           </div>
-          <Field label="Ollama URL" value={values.ollama_base_url ?? ""} onChange={(v) => set("ollama_base_url", v)}
+          <Field
+            label="Ollama URL"
+            value={values.ollama_base_url ?? ""}
+            onChange={(v) => set("ollama_base_url", v)}
             status={models ? (models.errors.ollama ?? `${models.ollama.length} model(s) installed`) : "…"}
-            ok={!!models && !models.errors.ollama} />
-          <Field label="OpenAI-compatible URL" value={values.openai_compatible_base_url ?? ""}
+            ok={!!models && !models.errors.ollama}
+          />
+          <Field
+            label="OpenAI-compatible URL"
+            value={values.openai_compatible_base_url ?? ""}
             onChange={(v) => set("openai_compatible_base_url", v)}
             status={models ? (models.errors.openai_compatible ?? `${models.openai_compatible.length} model(s)`) : "…"}
-            ok={!!models && !models.errors.openai_compatible} />
+            ok={!!models && !models.errors.openai_compatible}
+          />
           <p className="text-xs text-zinc-500">
-            Claude: {models?.errors.anthropic ? "set ANTHROPIC_API_KEY in backend/.env to enable" : "API key configured"}
+            Claude:{" "}
+            {models?.errors.anthropic ? "set ANTHROPIC_API_KEY in backend/.env to enable" : "API key configured"}
           </p>
         </section>
 
@@ -126,7 +139,11 @@ export default function SettingsPage() {
               <div key={agent} className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
                 <div className="flex items-baseline justify-between">
                   <h3 className="font-medium capitalize">{agent}</h3>
-                  <button type="button" onClick={() => applyToAll(values[key])} className="text-xs text-zinc-500 hover:text-zinc-200">
+                  <button
+                    type="button"
+                    onClick={() => applyToAll(values[key])}
+                    className="text-xs text-zinc-500 hover:text-zinc-200"
+                  >
                     Use for all agents
                   </button>
                 </div>
@@ -139,7 +156,9 @@ export default function SettingsPage() {
                     className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm"
                   >
                     {PROVIDERS.map((p) => (
-                      <option key={p.id} value={p.id}>{p.label}</option>
+                      <option key={p.id} value={p.id}>
+                        {p.label}
+                      </option>
                     ))}
                   </select>
                   <input
@@ -151,17 +170,29 @@ export default function SettingsPage() {
                     className="min-w-60 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-sm"
                   />
                   <datalist id={`models-${agent}`}>
-                    {options.map((m) => <option key={m} value={m} />)}
+                    {options.map((m) => (
+                      <option key={m} value={m} />
+                    ))}
                   </datalist>
-                  <button type="button" onClick={() => test(agent)} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800">
+                  <button
+                    type="button"
+                    onClick={() => test(agent)}
+                    className="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800"
+                  >
                     Test
                   </button>
                 </div>
                 {t && (
-                  <p className={`mt-2 flex items-center gap-1.5 text-xs ${t.state === "error" ? "text-red-400" : "text-zinc-400"}`}>
-                    {t.state === "loading" ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      : t.state === "ok" ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                      : <XCircle className="h-3.5 w-3.5" />}
+                  <p
+                    className={`mt-2 flex items-center gap-1.5 text-xs ${t.state === "error" ? "text-red-400" : "text-zinc-400"}`}
+                  >
+                    {t.state === "loading" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : t.state === "ok" ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <XCircle className="h-3.5 w-3.5" />
+                    )}
                     {t.state === "loading" ? "Testing (uses saved server URLs)…" : t.text}
                   </p>
                 )}
@@ -171,26 +202,45 @@ export default function SettingsPage() {
         </section>
 
         <div className="flex items-center gap-3">
-          <button type="button" onClick={save} disabled={saving}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500 disabled:opacity-50">
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500 disabled:opacity-50"
+          >
             {saving ? "Saving…" : "Save settings"}
           </button>
-          {message && <span className={`text-sm ${message.ok ? "text-emerald-400" : "text-red-400"}`}>{message.text}</span>}
+          {message && (
+            <span className={`text-sm ${message.ok ? "text-emerald-400" : "text-red-400"}`}>{message.text}</span>
+          )}
         </div>
       </main>
     </div>
   );
 }
 
-function Field({ label, value, onChange, status, ok }: {
-  label: string; value: string; onChange: (v: string) => void; status: string; ok: boolean;
+function Field({
+  label,
+  value,
+  onChange,
+  status,
+  ok,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  status: string;
+  ok: boolean;
 }) {
   return (
     <label className="block">
       <span className="text-sm text-zinc-300">{label}</span>
       <div className="mt-1 flex items-center gap-3">
-        <input value={value} onChange={(e) => onChange(e.target.value)}
-          className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-sm" />
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-sm"
+        />
         <span className={`text-xs ${ok ? "text-emerald-400" : "text-amber-400"}`}>{status}</span>
       </div>
     </label>

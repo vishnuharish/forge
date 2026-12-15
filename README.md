@@ -106,6 +106,13 @@ cd backend && uv run pytest
 ```
 The tests cover output parsing, applying diffs, workspace path sandboxing, dependency ordering, live-typing events, git history, project preferences and the whole graph in both human imitation modes, using fake LLMs for routing, the fix loop and diff fallback.
 
+## Code checks
+```bash
+cd backend && uv run ruff check && uv run ruff format --check && uv run mypy
+cd frontend && npm run check    # Biome: lint, formatting and import order
+```
+`npm run format` (frontend) and `uv run ruff format` (backend) rewrite files in the house style. A rule is switched off for one line only with a comment that gives the reason (`# noqa: BLE001 - …`, `// biome-ignore lint/…: …`).
+
 ## Limitations (MVP)
 - Generated apps run on your machine with your user's permissions, with no container sandbox. Only build apps you trust.
 - No auth or multi-user support. Preview servers use ports 5200–5299 and stop after 15 idle minutes.

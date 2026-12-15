@@ -18,8 +18,8 @@
 | ID | Requirement | Status |
 |---|---|---|
 | NFR-12 | No behaviour change: every refactoring task keeps all tests passing; the moving of code is kept separate from changes to it | ⬜ |
-| NFR-13 | Python: `ruff` lint and format, and a type checker (`mypy`) on `backend/app`, configured in `pyproject.toml` and passing | ⬜ |
-| NFR-14 | Frontend: ESLint (TypeScript and React hooks rules) and Prettier, configured and passing; strict `tsc` as today | ⬜ |
+| NFR-13 | Python: `ruff` lint and format, and a type checker (`mypy`) on `backend/app`, configured in `pyproject.toml` and passing | ✅ |
+| NFR-14 | Frontend: a linter (TypeScript and React hooks rules) and formatter, configured and passing; strict `tsc` as today. Biome, not ESLint + Prettier: typescript-eslint does not support TypeScript 7 (user's choice, R4) | ✅ |
 | NFR-15 | One command runs every check: lint, format check, types, backend and frontend tests | ⬜ |
 | NFR-16 | One responsibility per module: split `runtime/imports.py`, `agents/reviewer.py` and other long modules/functions; clear names; no unused code | ⬜ |
 | NFR-17 | Debuggable: a run id in every log line of a run and in the UI timeline; no broad `except` that hides a cause without a comment; "Debugging Forge" section in the README | ⬜ |

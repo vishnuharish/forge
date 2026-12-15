@@ -128,6 +128,7 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
     style = load_prompt("style")
     plan_text = "\n".join(f"- {f['path']}: {f['purpose']}" for f in plan)
     written: list[str] = []
+    committed: set[str] = set()  # files that got their own commit (human imitation on)
     new_deps: list[str] = []
     if state.get("spec"):  # a new app: the Planner's spec, plus the request in the user's words
         # (the spec may summarise away exact details such as mock data, names and amounts)
@@ -236,19 +237,21 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
             )
             if per_file_commits:
                 is_new = current is None or intent == "new_app"
-                await history.commit(
-                    ws, history.file_commit_message(path, f["purpose"], is_new), [path]
-                )
+                message = history.file_commit_message(path, f["purpose"], is_new)
+                # Shielded: if a sibling's failure cancels this file now, the commit still runs.
+                await asyncio.shield(history.commit(ws, message, [path]))
+                committed.add(path)
 
     try:
         for level in order_files(plan):
             await write_level([write_one(f) for f in level])
     finally:
-        # Off: one commit for the files written, even if the run was stopped or failed.
-        if not per_file_commits and written:
+        # One commit for the files written and not yet committed: every file when human
+        # imitation is off, and on a stop or failure any file cut off before its own commit.
+        if leftover := [p for p in written if p not in committed]:
             prefix = "Build" if intent == "new_app" else "Edit"
             message = history.request_commit_message(prefix, state["user_message"])
-            await asyncio.shield(history.commit(ws, message, list(written)))
+            await asyncio.shield(history.commit(ws, message, leftover))
 
     await install_dependencies(state["project_id"], new_deps, emit)
     await emit({"type": "agent_end", "agent": "coder", "detail": f"Wrote {len(written)} file(s)"})

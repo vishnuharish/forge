@@ -326,3 +326,19 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R3 review
 
 ---
+
+## R4 Frontend lint and format
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"; then, asked which tool to use because typescript-eslint does not support TypeScript 7: "Biome (Recommended)"
+**AI Response**: Added Biome (`biome.json`: recommended rules plus the React domain, 2-space indent, 120 columns, double quotes; `npm run lint` / `format` / `check`). Fixed the findings: the file tree is built without non-null assertions or returning `forEach` callbacks; `main.tsx` fails clearly if `#root` is missing; a template literal and an optional chain. Effects that re-run on purpose when a value changes (file version, conversation length, new file to type) and the array-index keys of append-only lists keep their code, with a `biome-ignore` comment giving the reason; the two old `eslint-disable` comments became `biome-ignore`. Then `biome check --write` formatted 12 files and sorted imports. README gains "Code checks"; NFR-13 and NFR-14 ✅. `npm run check` and `npm run build` OK.
+**Context**: CONSTRUCTION - R4 (US-7.1)
+
+---
+## R4 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found nothing in the Biome changes, and 2 issues in R3's `write_level` (stopping a level on the first failure), fixed here:
+1. With human imitation on, a file cancelled between being written and its own commit stayed uncommitted (or staged, to be swept into an unrelated commit). Per-file commits are now shielded, and the coder's final commit takes every written file that has no commit yet, in both modes.
+2. Cancelling a git command left the process running, holding `.git/index.lock` so the next commit failed. `_git` now kills and waits for it before re-raising. New test `test_a_cancelled_git_command_is_stopped` (141 tests). ruff, mypy OK.
+**Context**: CONSTRUCTION - R4 review
+
+---

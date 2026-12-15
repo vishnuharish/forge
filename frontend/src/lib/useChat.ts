@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type AgentEvent, type Message } from "./api";
+import { type AgentEvent, api, type Message } from "./api";
 import { useWorkspace } from "./store";
 
 interface ChatState {
@@ -34,7 +34,15 @@ export function useChat(projectId: string, initialPrompt?: string | null) {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN || !content.trim()) return false;
     ws.send(JSON.stringify({ type: "message", content }));
-    setState((s) => ({ ...s, pendingUser: content, running: true, runMode: null, liveEvents: [], liveReply: "", error: null }));
+    setState((s) => ({
+      ...s,
+      pendingUser: content,
+      running: true,
+      runMode: null,
+      liveEvents: [],
+      liveReply: "",
+      error: null,
+    }));
     return true;
   }, []);
 

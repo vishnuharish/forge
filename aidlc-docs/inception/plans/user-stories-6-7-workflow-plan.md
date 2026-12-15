@@ -19,6 +19,6 @@
 | Risk | Mitigation |
 |---|---|
 | Adding a column to an existing table breaks existing databases (`create_all` does not migrate) | The setting gets its own table |
-| `ruff format` / Prettier make a large diff that hides real changes | Formatting is its own mechanical commit (R2, inside R4) |
+| `ruff format` / Biome make a large diff that hides real changes | Formatting is its own mechanical commit (R2, inside R4) |
 | Type checker finds many errors | Fix in R3; anything that needs a design change is noted and deferred, not hidden with `# type: ignore` without a reason |
 | A refactor changes behaviour unnoticed | 112+ tests, plus new frontend tests before the frontend refactor (R5 before R14) |

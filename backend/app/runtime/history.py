@@ -23,7 +23,14 @@ async def _git(ws: Workspace, *args: str) -> tuple[int, str]:
         )
     except FileNotFoundError:  # git not installed: history is optional
         return 127, "git not found"
-    out, _ = await proc.communicate()
+    try:
+        out, _ = await proc.communicate()
+    except asyncio.CancelledError:
+        # Don't leave git running: it would keep .git/index.lock after our lock is released
+        # and make the next commit fail.
+        proc.kill()
+        await proc.wait()
+        raise
     return proc.returncode or 0, out.decode(errors="replace")
 
 

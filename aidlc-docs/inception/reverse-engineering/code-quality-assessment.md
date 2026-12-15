@@ -6,7 +6,7 @@
 - **Integration with real models / npm**: Not automated.
 
 ## Code Quality Indicators
-- **Linting / formatting**: No config committed (no ruff/eslint/prettier).
+- **Linting / formatting**: ruff (lint + format) and mypy for the backend; Biome (lint + format) for the frontend (since US-7.1 R1–R4).
 - **Code style**: Consistent; small modules, docstrings that explain *why*; shared style rules for generated code in `prompts/style.md`.
 - **Documentation**: Good README (setup, architecture, limitations).
 

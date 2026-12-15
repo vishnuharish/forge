@@ -1,6 +1,6 @@
+import { ArrowUp, Loader2, Settings, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUp, Loader2, Settings, Trash2 } from "lucide-react";
 import Logo from "../components/Logo";
 import { api, type Project } from "../lib/api";
 
@@ -19,7 +19,10 @@ export default function Home() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.listProjects().then(setProjects).catch(() => setError("Backend not reachable on :8000"));
+    api
+      .listProjects()
+      .then(setProjects)
+      .catch(() => setError("Backend not reachable on :8000"));
   }, []);
 
   const create = async (text: string) => {
@@ -60,6 +63,7 @@ export default function Home() {
 
         <div className="mt-10 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3 text-left shadow-2xl shadow-indigo-950/40 backdrop-blur focus-within:border-zinc-600">
           <textarea
+            // biome-ignore lint/a11y/noAutofocus: typing a prompt is the only thing to do on this page
             autoFocus
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -115,7 +119,10 @@ export default function Home() {
                   <h3 className="font-medium">{p.name}</h3>
                   <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{p.description || "No description"}</p>
                   <p className="mt-3 text-xs text-zinc-600">
-                    Updated {new Date(/(Z|[+-]\d\d:?\d\d)$/.test(p.updated_at) ? p.updated_at : p.updated_at + "Z").toLocaleString()}
+                    Updated{" "}
+                    {new Date(
+                      /(Z|[+-]\d\d:?\d\d)$/.test(p.updated_at) ? p.updated_at : `${p.updated_at}Z`,
+                    ).toLocaleString()}
                   </p>
                 </Link>
                 <button

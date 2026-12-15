@@ -1,8 +1,8 @@
+import { ArrowUp, Loader2, Square, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
-import { ArrowUp, Loader2, Square, WifiOff } from "lucide-react";
-import AgentTimeline from "./AgentTimeline";
 import type { useChat } from "../lib/useChat";
+import AgentTimeline from "./AgentTimeline";
 
 type Chat = ReturnType<typeof useChat>;
 
@@ -10,6 +10,7 @@ export default function ChatPanel({ chat }: { chat: Chat }) {
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll to the bottom whenever the conversation grows
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chat.messages.length, chat.liveEvents.length, chat.liveReply, chat.pendingUser]);
