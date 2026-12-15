@@ -47,6 +47,9 @@ def _get_project(session: Session, project_id: str) -> Project:
     return project
 
 
+# ---------- projects ----------
+
+
 @router.get("")
 def list_projects(session: Session = Depends(get_session)):
     return session.exec(select(Project).order_by(col(Project.updated_at).desc())).all()
@@ -79,10 +82,11 @@ def get_project(project_id: str, session: Session = Depends(get_session)):
     return {"project": project, "messages": messages}
 
 
-@router.delete("/{project_id}")
-async def delete_project(project_id: str, session: Session = Depends(get_session)):
-    project = _get_project(session, project_id)
-    await preview_manager.stop(project_id)
+def _delete_rows(session: Session, project: Project) -> None:
+    """Delete the project and everything stored with it, in one transaction."""
+    # Read once: after a rollback the instance is expired, and reading it again would query
+    # a row another request may have deleted.
+    project_id = project.id
     for attempt in range(2):
         session.exec(delete(Message).where(col(Message.project_id) == project_id))
         project_context.delete(session, project_id)
@@ -90,7 +94,7 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
         session.delete(project)
         try:
             session.commit()
-            break
+            return
         except IntegrityError:
             session.rollback()
             # Retry only the known race: a preferences save landed between our delete and the
@@ -98,6 +102,13 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
             if attempt or session.get(ProjectPreferences, project_id) is None:
                 raise
             project = _get_project(session, project_id)
+
+
+@router.delete("/{project_id}")
+async def delete_project(project_id: str, session: Session = Depends(get_session)):
+    project = _get_project(session, project_id)
+    await preview_manager.stop(project_id)
+    _delete_rows(session, project)
     # Files go last, so a failed delete never leaves a project without its files. The project
     # is gone by now, so a file that cannot be removed (locked, or still being written) is
     # logged, not reported as a failed delete that could never be retried.
@@ -109,6 +120,7 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
 
 
 def touch_project(session: Session, project_id: str) -> None:
+    """Move the project to the top of the list (it is sorted by last change)."""
     project = session.get(Project, project_id)
     if project:
         project.updated_at = datetime.now(UTC)
@@ -116,7 +128,7 @@ def touch_project(session: Session, project_id: str) -> None:
         session.commit()
 
 
-# ---------- files ----------
+# ---------- files and history ----------
 
 
 @router.get("/{project_id}/files")
@@ -154,6 +166,9 @@ async def write_file(project_id: str, body: FileWrite, session: Session = Depend
 async def get_history(project_id: str, session: Session = Depends(get_session)):
     _get_project(session, project_id)
     return {"commits": await history.log_entries(Workspace(project_id))}
+
+
+# ---------- what the agents know, and the human imitation setting ----------
 
 
 @router.get("/{project_id}/spec")

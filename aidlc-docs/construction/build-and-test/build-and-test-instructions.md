@@ -30,7 +30,7 @@ Expected: "All checks passed." and exit code 0 (verified 2026-12-15, US-7.1 R6).
 ```bash
 cd backend && uv run pytest
 ```
-Expected: 197 tests pass (verified 2026-12-15, US-7.1 R9). `scripts/check.sh` adds `--cov`: line coverage of `app/` is reported and must stay at 85% or more (92% at R6b). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
+Expected: 201 tests pass (verified 2026-12-15, US-7.1 R10). `scripts/check.sh` adds `--cov`: line coverage of `app/` is reported and must stay at 85% or more (92% at R6b). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
 
 ```bash
 cd frontend && npm test

@@ -42,6 +42,7 @@
 | `runtime/imports/autofix.py` | Applies the rules to a build's errors |
 | `api/projects.py` | Projects, files, history, spec, preview REST |
 | `api/chat.py` | WebSocket run hub (`ProjectRun`) |
+| `api/run_log.py` | `RunLog`: one log line per agent step, build result and warning of a run |
 | `api/settings.py` | Settings and models REST |
 
 ### Frontend (`frontend/src/`)

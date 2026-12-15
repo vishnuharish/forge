@@ -451,3 +451,17 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R9 review
 
 ---
+
+## R10 API cleanup
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `api/chat.py`: the per-event logging (≈40 lines inside `_execute`) moved to `api/run_log.py` as `RunLog` (same logger, `forge.agents`, same lines); `ProjectRun.record` keeps the partial reply and timeline; `_save_request`, `_failure_reply` and `_save_reply` pulled out of `_execute` (≈110 → ≈45 lines). `api/projects.py`: the delete-with-retry loop became `_delete_rows`; section headings; `touch_project` documented. No behaviour change. New `test_run_log.py` (4). `scripts/check.sh` passes, 201 tests, 93%.
+**Context**: CONSTRUCTION - R10 (US-7.1)
+
+---
+## R10 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 1 issue, fixed here: `_delete_rows` read `project.id` after the rollback, when the instance is expired; if another request had deleted the project meanwhile, that refresh raised ObjectDeletedError (a 500) instead of the 404 from `_get_project`. The id is now read once before the loop, as the old code used the plain string. `scripts/check.sh` passes.
+**Context**: CONSTRUCTION - R10 review
+
+---
