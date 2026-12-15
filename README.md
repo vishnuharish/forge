@@ -109,10 +109,10 @@ The tests cover output parsing, applying diffs, workspace path sandboxing, depen
 
 ## Code checks
 ```bash
-cd backend && uv run ruff check && uv run ruff format --check && uv run mypy
-cd frontend && npm run check    # Biome: lint, formatting and import order
+scripts/check.sh          # every check: lint, formatting, types and tests, backend and frontend
+scripts/check.sh --fix    # first rewrite formatting and apply safe lint fixes
 ```
-`npm run format` (frontend) and `uv run ruff format` (backend) rewrite files in the house style. A rule is switched off for one line only with a comment that gives the reason (`# noqa: BLE001 - …`, `// biome-ignore lint/…: …`).
+It runs every check even when one fails, lists the ones that failed, and exits non-zero if any did. One at a time: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run pytest` in `backend/`; `npm run check` (Biome), `npm run typecheck`, `npm test` in `frontend/` (after `npm install`). A rule is switched off for one line only with a comment that gives the reason (`# noqa: BLE001 - …`, `// biome-ignore lint/…: …`).
 
 ## Limitations (MVP)
 - Generated apps run on your machine with your user's permissions, with no container sandbox. Only build apps you trust.

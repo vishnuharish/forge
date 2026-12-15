@@ -20,6 +20,12 @@ npm run dev                   # http://localhost:5173
 npm run build                 # type-check + production build
 ```
 
+## All checks
+```bash
+scripts/check.sh
+```
+Expected: "All checks passed." and exit code 0 (verified 2026-12-15, US-7.1 R6).
+
 ## Unit / Graph Tests
 ```bash
 cd backend && uv run pytest

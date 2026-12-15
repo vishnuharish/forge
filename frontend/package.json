@@ -10,7 +10,9 @@
     "lint": "biome lint",
     "format": "biome format --write",
     "check": "biome check",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "fix": "biome check --write"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

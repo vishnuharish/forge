@@ -98,6 +98,7 @@ Acceptance criteria:
   - Errors keep their cause (no broad `except` that hides it, unless commented).
   - A short "Debugging Forge" section in the README covers where logs are, how to turn on LLM I/O logging, and how to replay a build (as done for MyBank).
 - **Tested where it was not:** the frontend gets tests for the parts with logic (`useChat` event handling, `store`, `useTypewriter`).
+- **Every file:** the whole repository is covered, not only the largest modules: app code, tests, the starter template for generated apps and scripts (a coverage list in the task plan names each file and its task).
 - **Documented:** `aidlc-docs/inception/reverse-engineering/` (code structure, component inventory) is updated to the new layout.
 
 Notes:

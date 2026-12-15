@@ -368,3 +368,27 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R5 review
 
 ---
+
+## US-7.1 backend test gap
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "what about the backend?", "are we doing this reactoring only for the the frontend ?", then "yes" to adding R6b
+**AI Response**: Measured backend coverage: 81% overall; `api/settings.py` 0%, `main.py` 0%, `logging_setup.py` 40%, `runtime/preview.py` 41%, `llm/providers.py` 53%, `api/projects.py` 66%, `api/chat.py` 67%. Explained that US-7.1 covers both backend and frontend (R1–R3, R7–R13, R15–R16, R18 are backend). Added R6b (backend tests for the gaps, coverage in the check command) before R7; new NFR-21.
+**Context**: CONSTRUCTION - US-7.1 plan change
+
+---
+
+## R6 One check command
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "yes" (add R6b, then start R6); during R6: "make sure all the code is this repository should follow hand written code"
+**AI Response**: Added `scripts/check.sh` (and `--fix`): backend ruff lint, ruff format check, mypy, pytest; frontend Biome, tsc, Vitest. Every check runs even after a failure; failures are listed and the exit code is 1 (checked with a temporary lint error: exit 1; clean: exit 0). README "Code checks" and build-and-test updated; NFR-15 ✅. For the new instruction: checked every tracked file against the tasks; the starter template (`backend/templates/react-vite`), the test files and `scripts/check.sh` were not covered. R17 now includes the template (with a Biome check), R18 every test file, and the task plan gains a coverage list of all 72 code files with the task that reviews each; R19 confirms every one is ticked. US-7.1 gains an "Every file" acceptance criterion.
+**Context**: CONSTRUCTION - R6 (US-7.1)
+
+---
+## R6 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 2 issues in `scripts/check.sh`, fixed here:
+1. With `--fix`, a lint error ruff cannot fix stopped the formatting step (`&&`). The fix steps now run separately.
+2. The frontend checks used `npx`, which without `node_modules` could download unrelated npm packages named `tsc` or `biome`. They now use npm scripts (`check`, new `typecheck`, `test`; new `fix` for `--fix`), which only run the project's own tools. `scripts/check.sh` exit 0; `--fix` exit 0.
+**Context**: CONSTRUCTION - R6 review
+
+---
