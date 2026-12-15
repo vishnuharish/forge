@@ -57,8 +57,13 @@ export function chatAfterEvent(state: ChatState, ev: AgentEvent): ChatState {
         liveReply: ev.partial_reply,
         runMode: ev.human_imitation ?? null,
       };
-    case "run_started":
-      return { ...state, running: true, runMode: ev.human_imitation ?? null };
+    case "run_started": {
+      // Kept in the timeline for its run id; a client that connected as the run started may
+      // already have it from run_state.
+      const seen = state.liveEvents.some((e) => e.type === "run_started" && e.run_id === ev.run_id);
+      const liveEvents = seen ? state.liveEvents : [...state.liveEvents, ev];
+      return { ...state, running: true, runMode: ev.human_imitation ?? null, liveEvents };
+    }
     case "token":
       return { ...state, liveReply: state.liveReply + ev.text };
     case "file_stream": // drives the editor only

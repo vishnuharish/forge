@@ -79,8 +79,11 @@ def test_a_message_runs_the_agents_and_streams_their_events(client, project_id, 
     with Session(engine()) as s:
         saved = s.exec(select(Message).where(Message.project_id == project_id)).all()
     assert [(m.role, m.content) for m in saved] == [("user", "hi"), ("assistant", "Hello")]
-    # The timeline is stored with the reply, without the streamed tokens.
-    assert [e["type"] for e in saved[1].events] == ["agent_start"]
+    # The timeline is stored with the reply, without the streamed tokens, and opens with the
+    # run's id, the one the run started and finished with.
+    assert [e["type"] for e in saved[1].events] == ["run_started", "agent_start"]
+    run_id = events[0]["run_id"]
+    assert saved[1].events[0]["run_id"] == run_id and events[-1]["run_id"] == run_id
 
 
 def test_an_empty_message_is_ignored(client, project_id, monkeypatch):
@@ -135,7 +138,7 @@ def test_a_page_reloaded_during_a_build_catches_up(client, project_id, monkeypat
             state = second.receive_json()
             assert state["type"] == "run_state" and state["running"] is True
             assert state["partial_reply"] == "Hello"
-            assert [e["type"] for e in state["events"]] == ["agent_start"]
+            assert [e["type"] for e in state["events"]] == ["run_started", "agent_start"]
             second.send_json({"type": "stop"})
             # Both pages see the run end.
             assert receive_until(second, "done")[-1]["status"] == "cancelled"

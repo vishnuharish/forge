@@ -492,3 +492,16 @@ Tests were added for each.
 **Timestamp**: 2026-12-15T00:00:00Z
 **AI Response**: The code-review subagent found 3 issues, all fixed. (1) `_SERVER_DOWN` missed `httpx.InvalidURL` and the `ExceptionGroup` httpx raises for a bad port, so a mistyped server URL in Settings made the whole model list a 500: the two lookups are broad again, with a comment; new test with both bad URLs. (2) `_read_mode` narrowed to `SQLAlchemyError` broke its promise that the run always starts (it runs outside the run's error handling): broad again, with a comment, still logged with its traceback. (3) Older bug: a cancelled `_git` waited for git without reading its output, so git with more than a pipe's worth of output (64 KB) never exited: it now keeps reading under `asyncio.shield(proc.communicate())`; new test that times out on the old code and passes now. So R12 narrowed 2 of the 8 and documented 6. `scripts/check.sh` passes, 208 tests.
 **Context**: CONSTRUCTION - R12 review
+
+---
+## R13 Run id
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Every run gets an 8-character id in `start_run`, before its task exists, so a client that connects at once already gets it in `run_state`. A second context variable, `current_run`, sits next to `current_project`, and every log line now starts `[<project> <run>]` (`[- -]` outside a run). The `run_started` event carries `run_id` and opens the run's stored timeline, so saved replies keep their id; `done` and `run_state` carry it too. The timeline shows "run <id>" (header of a saved run, top of a live one) with a tooltip pointing to `backend/logs/forge.log`; the chat's "Starting agents…" line now waits for the first agent step, since the timeline is no longer empty at the start. A `run_started` seen both in `run_state` and as an event is kept once. Tests: log line format, a new id per run, the id in `run_started`/`done`/the stored timeline/`run_state`; frontend `runIdOf` and the de-duplication. `scripts/check.sh` passes, 209 backend and 28 frontend tests.
+**Context**: CONSTRUCTION - R13 (US-7.1)
+
+---
+## R13 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 1 issue, fixed here: a run that failed or was stopped before its first agent step (saved timeline `[run_started, error]`) drew nothing, so the run id was missing exactly where it is most needed. The timeline now shows "run <id>" on its own when a saved run has no steps; live, the chat keeps its "Starting agents…" line. There is no component-render test setup (Vitest runs without a DOM), so this is covered by the manual check in R19. `scripts/check.sh` passes.
+**Context**: CONSTRUCTION - R13 review

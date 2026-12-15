@@ -7,8 +7,9 @@ export interface Project {
 }
 
 export type AgentEvent =
-  // human_imitation: the mode the run started with; it keeps it until it ends
-  | { type: "run_started"; human_imitation?: boolean }
+  // human_imitation: the mode the run started with; it keeps it until it ends.
+  // run_id: tags the run's lines in backend/logs/forge.log; opens the stored timeline too.
+  | { type: "run_started"; run_id?: string; human_imitation?: boolean }
   | { type: "agent_start"; agent: string; label: string }
   | { type: "agent_end"; agent: string; detail: string; files?: { path: string; purpose: string }[]; content?: string }
   | { type: "progress"; agent: string; chars: number; path?: string }
@@ -22,8 +23,15 @@ export type AgentEvent =
   | { type: "status"; agent: string; message: string }
   | { type: "warning"; message: string }
   | { type: "error"; message: string }
-  | { type: "run_state"; running: boolean; events: AgentEvent[]; partial_reply: string; human_imitation?: boolean }
-  | { type: "done"; status: "ok" | "error" | "cancelled"; message: Message };
+  | {
+      type: "run_state";
+      running: boolean;
+      events: AgentEvent[];
+      partial_reply: string;
+      human_imitation?: boolean;
+      run_id?: string;
+    }
+  | { type: "done"; status: "ok" | "error" | "cancelled"; message: Message; run_id?: string };
 
 export interface BuildError {
   file: string;

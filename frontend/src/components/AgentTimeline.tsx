@@ -84,10 +84,34 @@ export function buildSteps(events: AgentEvent[]): Step[] {
   return steps;
 }
 
+/** The run's id, from the event that opened its timeline; none for runs older than run ids. */
+export function runIdOf(events: AgentEvent[]): string | undefined {
+  for (const ev of events) if (ev.type === "run_started") return ev.run_id;
+  return undefined;
+}
+
+function RunId({ id }: { id: string }) {
+  return (
+    <span className="font-mono text-zinc-500" title="Find this run's lines in backend/logs/forge.log">
+      run {id}
+    </span>
+  );
+}
+
 export default function AgentTimeline({ events, live = false }: { events: AgentEvent[]; live?: boolean }) {
   const steps = buildSteps(events);
   const [open, setOpen] = useState(live);
-  if (!steps.length) return null;
+  const runId = runIdOf(events);
+  if (!steps.length) {
+    // A run that failed or was stopped before its first agent step: its reply says what went
+    // wrong, and the id is what finds the details in the log. (Live, the chat shows its own
+    // "Starting agents…" line until the first step.)
+    return runId && !live ? (
+      <div className="text-xs">
+        <RunId id={runId} />
+      </div>
+    ) : null;
+  }
   const showAll = open || live;
   const failed = !live && steps.some((s) => !s.done);
 
@@ -107,7 +131,17 @@ export default function AgentTimeline({ events, live = false }: { events: AgentE
           )}
           {steps.length} agent steps · {steps.reduce((n, s) => n + s.files.filter((f) => f.done).length, 0)} files
           changed
+          {runId && (
+            <span className="ml-auto">
+              <RunId id={runId} />
+            </span>
+          )}
         </button>
+      )}
+      {live && runId && (
+        <div className="px-3 pt-2">
+          <RunId id={runId} />
+        </div>
       )}
       {showAll && (
         <ol className={`space-y-2 px-3 pb-3 ${live ? "pt-3" : ""}`}>

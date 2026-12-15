@@ -5,6 +5,7 @@ import asyncio
 import logging
 import time
 from dataclasses import dataclass, field
+from uuid import uuid4
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlmodel import Session, col, select
@@ -12,7 +13,7 @@ from sqlmodel import Session, col, select
 from .. import preferences, project_context
 from ..agents.graph import run_build
 from ..db import engine, load_runtime_settings
-from ..logging_setup import current_project
+from ..logging_setup import current_project, current_run
 from ..models import Message, Project
 from .projects import touch_project
 from .run_log import RunLog
@@ -28,6 +29,7 @@ class ProjectRun:
     events: list[dict] = field(default_factory=list)  # non-token events of the current run
     partial_reply: str = ""
     human_imitation: bool = True  # the mode of the current (or last) run, read when it started
+    run_id: str = ""  # the current (or last) run's id, in its log lines and its timeline
 
     @property
     def running(self) -> bool:
@@ -41,6 +43,7 @@ class ProjectRun:
             "events": self.events,
             "partial_reply": self.partial_reply,
             "human_imitation": self.human_imitation,
+            "run_id": self.run_id,
         }
 
     def record(self, event: dict) -> None:
@@ -94,16 +97,23 @@ def _read_mode(project_id: str) -> bool:
 def start_run(project_id: str, run: ProjectRun, content: str) -> asyncio.Task:
     """Reset the run and read its mode before the task exists, so a client that connects
     while the task is starting gets this run's mode and events, not the previous run's.
-    The mode is read once: toggling the setting during the run affects the next one."""
-    run.events, run.partial_reply = [], ""
+    The mode is read once: toggling the setting during the run affects the next one.
+    The run_started event opens the run's timeline, so the stored timeline keeps the run id."""
+    run.partial_reply = ""
     run.human_imitation = _read_mode(project_id)
+    run.run_id = uuid4().hex[:8]
+    run.events = [
+        {"type": "run_started", "run_id": run.run_id, "human_imitation": run.human_imitation}
+    ]
     run.task = asyncio.create_task(_execute(project_id, run, content))
     return run.task
 
 
 async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
     history = _save_request(project_id, content)
-    current_project.set(project_id)  # tags every log line of this run (and its child tasks)
+    # Tag every log line of this run (and of its child tasks).
+    current_project.set(project_id)
+    current_run.set(run.run_id)
     runtime = load_runtime_settings()
     run_start = time.monotonic()
     models = ", ".join(f"{k[6:]}={v}" for k, v in runtime.items() if k.startswith("model."))
@@ -117,7 +127,7 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
         run.record(event)
         await run.broadcast(event)
 
-    await run.broadcast({"type": "run_started", "human_imitation": run.human_imitation})
+    await run.broadcast(run.events[0])
     reply, status = "", "ok"
     try:
         context = project_context.render(project_context.load(project_id))
@@ -145,7 +155,9 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
 
     message = _save_reply(project_id, reply, run.events)
     log.info("run finished: %s in %.1fs", status, time.monotonic() - run_start)
-    await run.broadcast({"type": "done", "status": status, "message": message})
+    await run.broadcast(
+        {"type": "done", "status": status, "message": message, "run_id": run.run_id}
+    )
 
 
 def _save_request(project_id: str, content: str) -> list[dict]:

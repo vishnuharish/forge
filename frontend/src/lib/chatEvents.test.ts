@@ -41,6 +41,14 @@ describe("chatAfterEvent", () => {
     expect(after.runMode).toBe(false);
   });
 
+  it("keeps run_started in the timeline once, for its run id", () => {
+    const started: AgentEvent = { type: "run_started", run_id: "9f3a01c2", human_imitation: true };
+    const once = chatAfterEvent(emptyChat, started);
+    expect(once.liveEvents).toEqual([started]);
+    // A client that connected as the run started got it in run_state already.
+    expect(chatAfterEvent(once, started).liveEvents).toEqual([started]);
+  });
+
   it("restores a run in progress from run_state", () => {
     const events: AgentEvent[] = [{ type: "agent_start", agent: "coder", label: "Coder" }];
     const after = chatAfterEvent(emptyChat, {

@@ -2,7 +2,7 @@ import { ArrowUp, Loader2, Square, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import type { useChat } from "../lib/useChat";
-import AgentTimeline from "./AgentTimeline";
+import AgentTimeline, { buildSteps } from "./AgentTimeline";
 
 type Chat = ReturnType<typeof useChat>;
 
@@ -41,7 +41,7 @@ export default function ChatPanel({ chat }: { chat: Chat }) {
         {chat.pendingUser && <UserBubble text={chat.pendingUser} />}
         {chat.running && (
           <div className="space-y-2">
-            {chat.liveEvents.length > 0 ? (
+            {buildSteps(chat.liveEvents).length > 0 ? (
               <AgentTimeline events={chat.liveEvents} live />
             ) : (
               <div className="flex items-center gap-2 text-xs text-zinc-500">

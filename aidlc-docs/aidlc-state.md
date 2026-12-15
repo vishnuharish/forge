@@ -6,7 +6,7 @@
 - **Start Date**: 2026-12-14
 - **Last Cycle**: `import-contracts` (fix coder/fixer cross-file mismatches), complete 2026-12-15
 - **Current Phase**: CONSTRUCTION (branch `feature/us-6.1-7.1`)
-- **Current Stage**: US-6.1 / US-7.1 US-6.1 done (H1–H6); US-7.1 in progress (R1–R12 done); next R13
+- **Current Stage**: US-6.1 / US-7.1 US-6.1 done (H1–H6); US-7.1 in progress (R1–R13 done); next R14
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -63,7 +63,7 @@
 | Frontend tests | Code quality assessment | Not started |
 | Tool-calling fixer (read files, run tsc) for when the fixer runs on Claude | `import-contracts` Q2 | Backlog |
 | US-6.1 Toggle human imitation for code generation and fixing | User request 2026-12-15 | Done (H1–H6, branch `feature/us-6.1-7.1`) |
-| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | In progress (R1–R12 done; R13–R19) |
+| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | In progress (R1–R13 done; R14–R19) |
 
 ## Next Step
-Task R13 of `user-stories-6-7`.
+Task R14 of `user-stories-6-7`.

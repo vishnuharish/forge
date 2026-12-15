@@ -73,13 +73,15 @@ async def test_a_run_reads_the_setting_once_and_announces_it(monkeypatch, projec
 
     monkeypatch.setattr(chat, "run_build", fake_run_build)
     task = chat.start_run(project_id, run, "add a login page")
-    # Before the task has even started, a reconnecting client gets this run's mode.
-    assert run.state_event()["human_imitation"] is saved and run.events == []
+    # Before the task has even started, a reconnecting client gets this run's mode and id.
+    started = {"type": "run_started", "run_id": run.run_id, "human_imitation": saved}
+    assert run.state_event()["human_imitation"] is saved and run.events == [started]
+    assert run.state_event()["run_id"] == run.run_id
     await task
 
     assert passed["human_imitation"] is saved
-    assert client.sent[0] == {"type": "run_started", "human_imitation": saved}
-    assert client.sent[-1]["type"] == "done"
+    assert client.sent[0] == started
+    assert client.sent[-1]["type"] == "done" and client.sent[-1]["run_id"] == run.run_id
     assert run.human_imitation is saved
     # The next run picks up the new setting.
     await chat.start_run(project_id, run, "and a footer")
@@ -88,7 +90,7 @@ async def test_a_run_reads_the_setting_once_and_announces_it(monkeypatch, projec
 
 def test_run_state_carries_the_mode():
     run = chat.ProjectRun(
-        events=[{"type": "agent_start"}], partial_reply="Hel", human_imitation=False
+        events=[{"type": "agent_start"}], partial_reply="Hel", human_imitation=False, run_id="ab12"
     )
     assert run.state_event() == {
         "type": "run_state",
@@ -96,6 +98,7 @@ def test_run_state_carries_the_mode():
         "events": [{"type": "agent_start"}],
         "partial_reply": "Hel",
         "human_imitation": False,
+        "run_id": "ab12",
     }
 
 
@@ -107,7 +110,20 @@ async def test_start_run_clears_the_previous_runs_events(monkeypatch, project_id
 
     monkeypatch.setattr(chat, "_execute", fake_execute)
     await chat.start_run(project_id, run, "hi")
-    assert run.events == [] and run.partial_reply == ""
+    assert [e["type"] for e in run.events] == ["run_started"] and run.partial_reply == ""
+
+
+async def test_every_run_gets_a_new_id(monkeypatch, project_id):
+    run = chat.ProjectRun()
+
+    async def fake_execute(*_):
+        return None
+
+    monkeypatch.setattr(chat, "_execute", fake_execute)
+    await chat.start_run(project_id, run, "hi")
+    first = run.run_id
+    await chat.start_run(project_id, run, "again")
+    assert len(first) == 8 and run.run_id != first
 
 
 def test_an_unreadable_setting_falls_back_to_on(monkeypatch):

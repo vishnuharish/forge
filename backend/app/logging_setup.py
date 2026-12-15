@@ -3,8 +3,9 @@
 - logs/forge.log   every app log line (agents, LLM calls, builds, errors)
 - logs/llm_io.log  full prompts and responses, only when LOG_LLM_IO=true
 
-Each line carries the project id of the run that produced it (via a context variable),
-so interleaved runs and parallel coders can be told apart.
+Each line carries the project id and the run id of the run that produced it (via context
+variables), so interleaved runs and parallel coders can be told apart, and the timeline's
+"run" label finds a run's lines: grep forge.log for it.
 """
 
 import contextvars
@@ -17,8 +18,9 @@ from .config import Settings
 current_project: contextvars.ContextVar[str] = contextvars.ContextVar(
     "current_project", default="-"
 )
+current_run: contextvars.ContextVar[str] = contextvars.ContextVar("current_run", default="-")
 
-FORMAT = "%(asctime)s %(levelname)-7s [%(project)s] %(name)s: %(message)s"
+FORMAT = "%(asctime)s %(levelname)-7s [%(project)s %(run)s] %(name)s: %(message)s"
 MAX_BYTES = 5 * 1024 * 1024
 BACKUPS = 5
 
@@ -31,6 +33,7 @@ _POLL_RE = re.compile(r'"GET /api/projects/[^/ ]+/(preview|files|file\?)[^"]*" 2
 class _ProjectFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         record.project = current_project.get()
+        record.run = current_run.get()
         return True
 
 
