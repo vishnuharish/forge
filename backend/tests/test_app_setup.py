@@ -71,7 +71,7 @@ def test_the_uis_polling_requests_are_not_logged(log_dir):
 
 
 def test_the_app_starts_creates_its_tables_and_answers(log_dir):
-    from app.main import app
+    from app.main import app  # here, not at the top: importing it sets up logging
 
     with TestClient(app) as client:
         assert client.get("/api/health").json() == {"ok": True}

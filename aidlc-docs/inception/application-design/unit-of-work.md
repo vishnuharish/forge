@@ -4,10 +4,10 @@ The system decomposes into five units. All are implemented in the MVP baseline; 
 
 | Unit | Scope | Code | Tests |
 |---|---|---|---|
-| **U1 Agent Pipeline** | Graph, all agent nodes, prompts, live typing, project context use | `backend/app/agents/`, `backend/app/project_context.py` | `test_graph.py`, `test_project_context.py` |
+| **U1 Agent Pipeline** | Graph, all agent nodes, prompts, live typing, project context use | `backend/app/agents/`, `backend/app/project_context.py` | `tests/pipeline/`, `test_project_context.py` |
 | **U2 LLM Provider & Parsing** | Model specs, providers, listing/testing, lenient parsing, diff application | `backend/app/llm/` | `test_providers.py`, `test_parsing.py`, `test_edits.py` |
-| **U3 Project Runtime** | Workspace sandbox, build checks, preview servers, git history, template | `backend/app/runtime/`, `backend/templates/react-vite/` | `test_workspace.py`, `test_builder.py`, `test_imports.py` |
-| **U4 API & Persistence** | REST, WebSocket run hub, DB models, settings, config, logging | `backend/app/api/`, `db.py`, `models.py`, `config.py`, `logging_setup.py`, `main.py` | via `test_graph.py` (partial) |
+| **U3 Project Runtime** | Workspace sandbox, build checks, preview servers, git history, template | `backend/app/runtime/`, `backend/templates/react-vite/` | `test_workspace.py`, `test_builder.py`, `test_history.py`, `test_preview.py`, `tests/imports/` |
+| **U4 API & Persistence** | REST, WebSocket run hub, DB models, settings, config, logging | `backend/app/api/`, `db.py`, `models.py`, `config.py`, `logging_setup.py`, `main.py` | `test_api_projects.py`, `test_api_settings.py`, `test_chat_ws.py`, `test_run_mode.py`, `test_run_log.py`, `test_preferences.py`, `test_app_setup.py` |
 | **U5 Web UI** | Pages, components, API client, chat hook, store | `frontend/src/` | none |
 
 ## Unit Dependencies

@@ -3,7 +3,7 @@
 import pytest
 
 from app.agents.fix_judging import judge_fix
-from app.runtime.builder import format_errors, parse_tsc
+from app.runtime.builder import format_errors, parse_tsc, parse_vite
 from app.runtime.workspace import Workspace
 
 TSC = """src/hooks/useAuth.ts(4,9): error TS2345: Argument of type '{ username: string; }' is not assignable to parameter of type 'Credentials'.
@@ -78,3 +78,19 @@ def test_only_the_first_errors_get_frames(ws):
     report = format_errors(ws, errors, frames=2)
     assert report.count("```") == 4  # two frames, each opened and closed
     assert "Cannot find name 'x7'" in report
+
+
+def test_tsc_errors_give_file_line_and_code():
+    out = (
+        "src/App.tsx(12,5): error TS2322: Type 'string' is not assignable to type 'number'.\n"
+        "Found 1 error."
+    )
+    [e] = parse_tsc(out)
+    assert (e.file, e.line) == ("src/App.tsx", 12)
+    assert "TS2322" in e.message
+
+
+def test_a_vite_error_gives_its_file_and_line():
+    out = 'error during build:\n[vite]: Rollup failed to resolve import "x" from "src/App.tsx:3:1".'
+    [e] = parse_vite(out)
+    assert e.file == "src/App.tsx" and e.line == 3

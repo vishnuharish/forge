@@ -5,12 +5,14 @@ from uuid import uuid4
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
 from app import preferences
 from app.api import projects
-from app.db import engine, init_db
+from app.db import engine, get_session, init_db
 from app.models import Project, ProjectPreferences
+from app.runtime.workspace import Workspace
 
 
 @pytest.fixture
@@ -121,9 +123,6 @@ def test_a_save_racing_a_delete_leaves_nothing_behind(client, project_id, monkey
 def test_delete_retries_when_a_save_lands_mid_delete(client, project_id):
     """Postgres rejects the first commit (a new preferences row points at the project); the
     delete removes that row too and succeeds."""
-    from sqlalchemy.exc import IntegrityError
-
-    from app.db import get_session
 
     class RaceSession(Session):
         commits = 0
@@ -152,11 +151,6 @@ def test_delete_retries_when_a_save_lands_mid_delete(client, project_id):
 
 def test_a_delete_that_fails_keeps_the_projects_files(client, project_id):
     """Any other database error: the delete fails and the workspace is still there."""
-    from sqlalchemy.exc import IntegrityError
-
-    from app.db import get_session
-    from app.runtime.workspace import Workspace
-
     ws = Workspace(project_id)
     ws.create_from_template()
 
@@ -178,8 +172,6 @@ def test_a_delete_that_fails_keeps_the_projects_files(client, project_id):
 
 
 def test_files_that_cannot_be_removed_do_not_fail_the_delete(client, project_id, monkeypatch):
-    from app.runtime.workspace import Workspace
-
     def locked(self):
         raise PermissionError("file in use")
 

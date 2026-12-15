@@ -557,3 +557,16 @@ Tests were added for each.
 **Timestamp**: 2026-12-15T00:00:00Z
 **AI Response**: The code-review subagent found no issues.
 **Context**: CONSTRUCTION - R17 review
+
+---
+## R18 Tests readability pass
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `test_graph.py` (694 lines) became `tests/pipeline/`: `fakes.py` (the plan, `models`, `run`, `CapturingChat`, `FailingCoder`, `commit_log`), `conftest.py` (`ws`, `fake_runtime`), and one file per subject: `test_pipeline_flow.py`, `test_fix_loop.py`, `test_coder_runs.py`, `test_pipeline_commits.py`; its git tests went to a new `test_history.py`. `test_imports.py` (550) became `tests/imports/`, one file per module of `runtime/imports` with the MyBank snippets and error builders in `samples.py`. Misplaced tests moved to the file of the code they test: tsc/vite parsing to `test_builder.py`, file ordering to `test_architect.py`, the port check to `test_preview.py`, the commit test to `test_history.py`, the diff-fallback run to `tests/pipeline/test_coder_runs.py` (now using the shared fakes instead of its own copies); `tests/support.py` holds `needs_git` and the App.tsx sample both `test_edits.py` and the pipeline use. Tests moved with an AST block extractor, bodies unchanged except: `run()` gained `project_context`, so the app-context test uses it instead of its own emit loop; the routing test was two scenarios and is now two tests. 19 tests renamed to say the behaviour (`test_new_app_flow` → `test_a_new_app_goes_through_every_agent`, `test_parse_tsc` → `test_tsc_errors_give_file_line_and_code`…); imports inside test bodies moved to the top, except `app.main` in `test_app_setup.py` (importing it sets up logging; commented); one banner comment replaced. Old and new test names compared: nothing lost. The frontend tests already read well (behaviour-named `it` blocks). Coverage list: the two old files replaced by the new ones; every entry is now ticked. `scripts/check.sh` passes, 214 backend tests (213 + the split routing test), 30 frontend.
+**Context**: CONSTRUCTION - R18 (US-7.1)
+
+---
+## R18 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no issues.
+**Context**: CONSTRUCTION - R18 review

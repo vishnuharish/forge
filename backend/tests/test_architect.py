@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.agents.architect import parse_plan
+from app.agents.architect import order_files, parse_plan
 
 
 def test_a_plan_lists_files_deletions_and_packages():
@@ -51,3 +51,22 @@ def test_a_plan_without_valid_files_is_rejected(text, intent):
 def test_output_without_json_is_rejected():
     with pytest.raises(ValueError):
         parse_plan("I would create an App component.", "new_app")
+
+
+def test_order_files_levels():
+    plan = [
+        {"path": "src/App.tsx", "purpose": "", "depends_on": ["src/List.tsx", "src/types.ts"]},
+        {"path": "src/List.tsx", "purpose": "", "depends_on": ["src/types.ts", "src/existing.ts"]},
+        {"path": "src/types.ts", "purpose": "", "depends_on": []},
+        {"path": "src/util.ts", "purpose": "", "depends_on": []},
+    ]
+    levels = [[f["path"] for f in lvl] for lvl in order_files(plan)]
+    assert levels == [["src/types.ts", "src/util.ts"], ["src/List.tsx"], ["src/App.tsx"]]
+
+
+def test_order_files_cycle():
+    plan = [
+        {"path": "src/a.ts", "purpose": "", "depends_on": ["src/b.ts"]},
+        {"path": "src/b.ts", "purpose": "", "depends_on": ["src/a.ts"]},
+    ]
+    assert sum(len(lvl) for lvl in order_files(plan)) == 2

@@ -1,7 +1,9 @@
 """The preview manager, with stand-ins for npm and Vite: a tiny server takes Vite's place."""
 
 import asyncio
+import socket
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -159,3 +161,14 @@ async def test_idle_previews_are_stopped(manager, project_id, monkeypatch):
     monkeypatch.setattr(preview.asyncio, "sleep", quick_sleep)
     await manager._reap_idle()
     assert srv.status == "stopped"
+
+
+def test_port_free_answers_instantly():
+    with socket.socket() as srv:
+        srv.bind(("127.0.0.1", 0))
+        srv.listen()
+        port = srv.getsockname()[1]
+        start = time.monotonic()
+        assert not preview._port_free(port)  # a listener -> taken
+    assert preview._port_free(port)  # closed -> free, without waiting on a connect
+    assert time.monotonic() - start < 1
