@@ -42,7 +42,7 @@ Tooling first, so each later refactor is checked by it.
 - [x] **R16 Backend readability pass**: the modules no earlier task covers (`agents/common.py`, `live.py`, `graph.py`, router, planner, responder; `runtime/preview.py`, `builder.py`, `workspace.py`, `history.py`; `llm/providers.py`; `project_context.py`, `preferences.py`, `db.py`, `config.py`, `logging_setup.py`): short functions, clear names, comments that say why (`prompts/style.md` rules). (NFR-16, NFR-20)
 - [x] **R17 Frontend and template readability pass**: `Project.tsx` (pull the human imitation toggle and the tab-following logic into hooks), `Settings.tsx`, `Home.tsx`, `ChatPanel`, `PreviewFrame`, `SpecView`, `Logo`, `api.ts`, `index.css`, config files; and the starter template every generated app begins from (`backend/templates/react-vite`), which also gets a Biome check; same rules. (NFR-16, NFR-20)
 - [x] **R18 Tests readability pass**: every test file, backend and frontend: shared fakes and helpers (fake models, `run`, commit-log helpers) in one place with clear names; test names say the behaviour; long tests split. No test behaviour change. (NFR-16, NFR-20)
-- [ ] **R19 Close US-7.1**: confirm every file in the coverage list below is ticked; README "Debugging Forge"; a manual end-to-end check (new app, edit, question, preview, history, both human imitation modes); update the reverse-engineering docs, unit map, requirement statuses and state. (NFR-17, NFR-19)
+- [ ] **R19 Close US-7.1** (all done except the user's manual end-to-end check): confirm every file in the coverage list below is ticked; README "Debugging Forge"; a manual end-to-end check (new app, edit, question, preview, history, both human imitation modes); update the reverse-engineering docs, unit map, requirement statuses and state. (NFR-17, NFR-19)
 
 ## Every code file (US-7.1 coverage list)
 Ticked when its task has reviewed it for readability (short functions, clear names, comments that say why, no unused code). R19 checks that every line is ticked. Prompts (`agents/prompts/*.md`) are instructions to the models, not code: they change only when the agents' behaviour should.
@@ -174,3 +174,4 @@ Ticked when its task has reviewed it for readability (short functions, clear nam
 - [x] `frontend/vite.config.ts` (R17)
 - [x] `scripts/check.sh` (R6)
 - [x] `backend/vulture_whitelist.py` (R15)
+- [x] `backend/scripts/replay_build.py` (R19)

@@ -94,9 +94,12 @@ A good mixed setup is a small local model for **router** and **responder**, and 
 backend/app/agents/     LangGraph nodes, the graph, prompts/, live typing (live.py)
 backend/app/llm/        provider layer + lenient output parsing (files, diffs, JSON)
 backend/app/runtime/    workspace sandbox, Vite preview manager, build checker, git history
-backend/app/api/        REST + chat WebSocket
+backend/app/api/        REST + chat WebSocket, run logging
 backend/templates/      React + Vite + Tailwind starter for generated apps
-frontend/src/           Home, Project (chat | preview/code), Settings
+backend/tests/          pytest; pipeline/ and imports/ hold the graph and import-fix tests
+frontend/src/           pages/, components/ (code/, timeline/, project/, settings/), lib/ (hooks, API, store)
+scripts/check.sh        every lint, type, unused-code and test check
+backend/scripts/        replay_build.py: replay a generated app's build (see Debugging Forge)
 ```
 Generated projects live in `backend/workspace/<id>/`, and each one is a normal Vite app with its own git repo.
 
@@ -105,7 +108,7 @@ Generated projects live in `backend/workspace/<id>/`, and each one is a normal V
 cd backend && uv run pytest          # add --cov for line coverage (must stay at 85%+)
 cd frontend && npm test     # Vitest: chat event handling, workspace store, typing animation
 ```
-The tests cover output parsing, applying diffs, workspace path sandboxing, dependency ordering, live-typing events, git history, project preferences and the whole graph in both human imitation modes, using fake LLMs for routing, the fix loop and diff fallback.
+The tests cover output parsing, applying diffs, workspace path sandboxing, dependency ordering, live-typing events, git history, project preferences, the API and chat WebSocket, the model providers, the preview manager, and the whole graph in both human imitation modes, using fake LLMs for routing, the fix loop and diff fallback (`tests/pipeline/fakes.py`).
 
 ## Code checks
 ```bash
@@ -113,6 +116,37 @@ scripts/check.sh          # every check: lint, formatting, types, unused code an
 scripts/check.sh --fix    # first rewrite formatting and apply safe lint fixes
 ```
 It runs every check even when one fails, lists the ones that failed, and exits non-zero if any did. One at a time: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run vulture`, `uv run pytest` in `backend/`; `npm run check` (Biome), `npm run check:template` (Biome on the starter template in `backend/templates/react-vite`, configured in `backend/templates/biome.json` so the config is not copied into generated apps), `npm run typecheck`, `npm run unused` (knip), `npm test` in `frontend/` (after `npm install`). Unused code: vulture cannot see names used only as strings or by frameworks; each one it reports wrongly goes in `backend/vulture_whitelist.py` with where it is used. A rule is switched off for one line only with a comment that gives the reason (`# noqa: BLE001 - …`, `// biome-ignore lint/…: …`).
+
+## Debugging Forge
+Every run gets a short **run id**, shown in grey at the top of its timeline in the chat (for example `run 9f3a01c2`). Every log line of that run carries it, after the project id:
+```
+2026-12-15 10:02:11,482 INFO    [6ff6a2e7a41e 9f3a01c2] forge.agents: router: finished in 0.0s - new app
+```
+So one command gives a run's whole story, including the agents running in parallel:
+```bash
+grep 9f3a01c2 backend/logs/forge.log
+```
+What `backend/logs/forge.log` holds (it rolls over at 5 MB and keeps 5 old files):
+- **The run**: its request, the models per agent, the human imitation mode, and at the end `run finished: ok|error|cancelled in Ns`.
+- **Each agent**: when it started and `finished in Ns` with what it did; the Architect's planned files.
+- **Each model call**: `request (N messages, N prompt chars)`, then `done in Ns (first token Ns, N chars out, tokens in/out, N tok/s)`, or `FAILED after Ns` with the error. A warning appears when a prompt may not fit Ollama's context window (`OLLAMA_NUM_CTX`), or when a model replied with nothing.
+- **Builds**: `build: OK`, or each error with its file and line; automatic import fixes; fix rounds that were undone.
+- **Failures**: a run that fails logs its traceback (`run failed`), and the chat shows the error.
+
+More detail, in `backend/.env`:
+- `LOG_LLM_IO=true` writes every full prompt and reply to `backend/logs/llm_io.log`, for when an agent did something odd and you need to see what it was told. Each entry's first line has the same project and run id.
+- `LOG_LEVEL=DEBUG` adds a line for every other event of a run.
+
+Elsewhere:
+- **A generated app's history**: the Code tab's History panel, or `git log --stat` in `backend/workspace/<project id>/`. With human imitation on there is one commit per file, which shows which agent wrote what.
+- **The preview**: when the dev server fails to start, the Preview tab shows its last output lines.
+- **What the agents know about a project**: the Spec tab (the stored spec and change requests).
+
+**Replaying a build.** To see why a run needed fix rounds, or to try a change to the automatic import fixes on a real app, replay one of the app's commits:
+```bash
+cd backend && uv run python -m scripts.replay_build <project id> [<commit>]
+```
+It exports the commit to a scratch folder (the project is not touched), runs the real type check and build, then the automatic import fixes the Reviewer would make, and prints the errors and fixes of each step. On MyBank's first build: 11 errors, 6 fixed automatically in 1.3 s, 4 left for the Fixer.
 
 ## Limitations (MVP)
 - Generated apps run on your machine with your user's permissions, with no container sandbox. Only build apps you trust.

@@ -61,7 +61,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 [tool.vulture]
 # Unused code. Functions under these decorators are called by FastAPI, pytest or pydantic;
 # names used only as strings or by those frameworks are listed in vulture_whitelist.py.
-paths = ["app", "tests", "vulture_whitelist.py"]
+paths = ["app", "tests", "scripts", "vulture_whitelist.py"]
 min_confidence = 60
 ignore_decorators = ["@router.*", "@app.*", "@pytest.fixture", "@field_validator"]
 ignore_names = ["cls"]  # the first parameter of a pydantic validator, a classmethod

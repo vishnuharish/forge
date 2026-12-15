@@ -12,10 +12,10 @@
 | `main.py` | FastAPI app, CORS for :5173, lifespan (init DB, stop previews) |
 | `config.py` | `Settings` from `.env`; `AGENTS` tuple; per-agent model defaults |
 | `db.py` | Engine (SQLite/Postgres), `create_all`, runtime settings load/save |
-| `models.py` | `Project`, `Message`, `SettingKV`, `ProjectSpec` |
+| `models.py` | `Project`, `Message`, `SettingKV`, `ProjectSpec`, `ProjectPreferences` |
 | `project_context.py` | Spec + change history fed to agents on edits (with backfill) |
 | `preferences.py` | Per-project preferences (`human_imitation`), read once when a run starts |
-| `logging_setup.py` | Console + rotating `logs/forge.log`, optional `llm_io.log`, project-id tagging |
+| `logging_setup.py` | Console + rotating `logs/forge.log`, optional `llm_io.log`, project and run id on every line |
 | `agents/graph.py` | Graph wiring, `run_build` |
 | `agents/router.py` | Intent classification (`new_app`/`edit`/`question`) |
 | `agents/planner.py` | Product spec (Markdown) |
@@ -25,7 +25,7 @@
 | `agents/fixer.py` | Fixer: prompt with errors and related files, apply edits, commit |
 | `agents/fix_judging.py` | Whether a fix round helped (`judge_fix`), its outcome text, undoing a round |
 | `agents/responder.py` | Chat reply / answers |
-| `agents/live.py` | `LiveStreamer`: streams partial file bodies for live typing |
+| `agents/live.py` | `LiveStreamer` (partial file bodies for live typing) and `SilentStreamer` (file announcements only, human imitation off) |
 | `agents/common.py` | Model lookup, emit, `run_llm` streaming, prompt loading |
 | `agents/prompts/*.md` | System prompts per agent + shared `style.md` |
 | `llm/providers.py` | `ModelSpec`, `get_chat_model`, model listing/testing |
@@ -46,16 +46,17 @@
 | `runtime/imports/missing_modules.py` | Imports of project files that do not exist (TS2307): repoint, or a note for the Fixer |
 | `runtime/imports/autofix.py` | Applies the rules to a build's errors |
 | `api/projects.py` | Projects, files, history, spec, preview REST |
-| `api/chat.py` | WebSocket run hub (`ProjectRun`) |
+| `api/chat.py` | WebSocket run hub (`ProjectRun`), run id, saving the request and reply |
 | `api/run_log.py` | `RunLog`: one log line per agent step, build result and warning of a run |
 | `api/settings.py` | Settings and models REST |
+| `../scripts/replay_build.py` | Replays a generated app's build and the automatic import fixes on a scratch copy of one commit |
 
 ### Frontend (`frontend/src/`)
 | File | Responsibility |
 |---|---|
 | `main.tsx` | Routes `/`, `/projects/:id`, `/settings` |
 | `pages/Home.tsx` | Prompt box, project list |
-| `pages/Project.tsx` | Resizable chat / preview-code-spec layout, follow-agents mode |
+| `pages/Project.tsx` | Resizable chat / preview-code-spec layout; its state comes from the `lib/use*` hooks |
 | `pages/Settings.tsx` | Per-agent models, server URLs, test model |
 | `components/ChatPanel.tsx`, `AgentTimeline.tsx` | Messages and agent event timeline (shell and run id) |
 | `components/timeline/` | `steps.ts` (events → one step per agent, run id), `StepRow.tsx` (a step: files, build errors, notes) |
@@ -73,6 +74,11 @@
 | `lib/useFollowAgents.ts` | The project page's tab: follow the typing to the code tab, back to the preview after the run |
 | `lib/useInitialPrompt.ts`, `lib/usePreview.ts` | The first prompt from Home (read once); preview status polling |
 | `lib/useTypewriter.ts` | Typing animation toward target content |
+
+## Checks and tests
+- `scripts/check.sh`: ruff (lint, format), mypy, vulture, pytest with coverage (85%+), Biome on the frontend and on the app template, tsc, knip, Vitest.
+- `backend/tests/`: `pipeline/` (whole graph with fake models, `fakes.py`), `imports/` (one file per `runtime/imports` module, `samples.py`), one file per other module; `support.py` for helpers shared across folders.
+- `frontend/src/**/*.test.ts`: next to the code they test.
 
 ## Design Patterns
 - **State machine / pipeline**: LangGraph `StateGraph` with conditional edges.

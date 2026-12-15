@@ -6,7 +6,7 @@
 - **Start Date**: 2026-12-14
 - **Last Cycle**: `import-contracts` (fix coder/fixer cross-file mismatches), complete 2026-12-15
 - **Current Phase**: CONSTRUCTION (branch `feature/us-6.1-7.1`)
-- **Current Stage**: US-6.1 / US-7.1 US-6.1 done (H1–H6); US-7.1 in progress (R1–R18 done); next R19
+- **Current Stage**: US-6.1 / US-7.1 US-6.1 done (H1–H6); US-7.1 in progress (R1–R18 done; R19 done except the user's manual end-to-end check)
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -60,10 +60,10 @@
 | Backend generation for generated apps (3 options: fake API layer / Node API in project / separate backend) | User discussion 2026-12-13 | Planned, **option not chosen** |
 | One-click rollback to a previous commit | README limitations | Not started |
 | Container sandbox for generated apps | README limitations | Not started |
-| Frontend tests | Code quality assessment | Not started |
+| Frontend tests | Code quality assessment | Done (Vitest, US-7.1 R5) |
 | Tool-calling fixer (read files, run tsc) for when the fixer runs on Claude | `import-contracts` Q2 | Backlog |
 | US-6.1 Toggle human imitation for code generation and fixing | User request 2026-12-15 | Done (H1–H6, branch `feature/us-6.1-7.1`) |
-| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | In progress (R1–R18 done; R19 left) |
+| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | Code complete (R1–R19); waiting for the user's manual end-to-end check |
 
 ## Next Step
-Task R19 of `user-stories-6-7`.
+The user's manual end-to-end check of US-6.1 and US-7.1 (checklist in `audit.md`, R19), then close US-7.1. Pushing the branch needs the user's SSH key.

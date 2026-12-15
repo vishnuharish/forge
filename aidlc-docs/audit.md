@@ -570,3 +570,25 @@ Tests were added for each.
 **Timestamp**: 2026-12-15T00:00:00Z
 **AI Response**: The code-review subagent found no issues.
 **Context**: CONSTRUCTION - R18 review
+
+---
+## R19 Close US-7.1
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Every file in the coverage list is ticked (checked by grep: no open entry). README: a "Debugging Forge" section (the run id in the timeline and on every log line, `grep <run id> backend/logs/forge.log`, what forge.log holds, `LOG_LLM_IO` and `LOG_LEVEL`, a generated app's git history, the preview's output, the Spec tab, replaying a build), an updated project layout and test summary. New `backend/scripts/replay_build.py` (`uv run python -m scripts.replay_build <project id> [<commit>]`): exports a commit to a scratch folder, runs the real tsc/vite build and the Reviewer's automatic import fixes, prints each step; on MyBank's first build (`76ca1e5`) it gives the numbers recorded in the import-contracts cycle (11 errors, 6 automatic fixes, 4 left, 1.3 s) and leaves the project untouched; added to vulture's paths. Reverse-engineering docs: code-structure (models, logging, live, chat, the script, the Project page's hooks, a "Checks and tests" section), component inventory and unit map (updated in R17/R18). NFR-12, 16, 17, 19, 20 ✅ (all US-7.1 NFRs done). `scripts/check.sh` passes.
+
+Left for the user, in the browser (Claude cannot run it):
+1. New app with human imitation on: the code tab follows the typing, one commit per file in History, the page goes back to the preview when the typing has finished.
+2. The same with it off: no typing, the tab stays put, one "Build: …" commit (and one "Fix build errors (round N)" per round).
+3. An edit and a question; the preview reloads after the edit.
+4. The timeline shows "run <id>" on each reply (also for a run stopped before its first step); `grep <id> backend/logs/forge.log` gives that run's lines.
+5. During a build the editor is read-only; after it, edit a file the agents rewrote and Save: it asks before overwriting.
+6. Switch projects during or after a run: the new page starts fresh (tab, mode).
+7. Stop during a fix round: the run ends as "Stopped", the files written so far are committed.
+**Context**: CONSTRUCTION - R19 (US-7.1)
+
+---
+## R19 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 2 issues in `scripts/replay_build.py`, both fixed: (1) a build that fails with no output gives an error with an empty message, and printing its first line raised IndexError before anything was reported; it now takes the first line with `partition`, checked with an empty and a two-line message. (2) A `node_modules` from an install that was cut off passed the check; the script now looks for `node_modules/.package-lock.json`, which npm writes last (the same check as the preview manager). The MyBank replay gives the same result. `scripts/check.sh` passes.
+**Context**: CONSTRUCTION - R19 review
