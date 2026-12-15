@@ -23,6 +23,6 @@
 | NFR-15 | One command runs every check: lint, format check, types, backend and frontend tests | ⬜ |
 | NFR-16 | One responsibility per module: split `runtime/imports.py`, `agents/reviewer.py` and other long modules/functions; clear names; no unused code | ⬜ |
 | NFR-17 | Debuggable: a run id in every log line of a run and in the UI timeline; no broad `except` that hides a cause without a comment; "Debugging Forge" section in the README | ⬜ |
-| NFR-18 | Frontend tests (Vitest) for the code with logic: workspace store, typewriter, chat event handling | ⬜ |
+| NFR-18 | Frontend tests (Vitest) for the code with logic: workspace store, typewriter, chat event handling | ✅ |
 | NFR-19 | Reverse-engineering docs updated to the new layout | ⬜ |
 | NFR-20 | Every module gets a readability pass, not only the largest: comments explain why, not what (`prompts/style.md`); no unused functions, exports or files (checked by vulture and knip) | ⬜ |

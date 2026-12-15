@@ -26,6 +26,11 @@ cd backend && uv run pytest
 ```
 Expected: 141 tests pass (verified 2026-12-15, US-7.1 R4). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
 
+```bash
+cd frontend && npm test
+```
+Expected: 25 tests pass (verified 2026-12-15, US-7.1 R5): `chatEvents.test.ts` (how each server event changes the chat and the workspace), `store.test.ts`, `useTypewriter.test.ts` (`typeStep`). No browser or backend needed.
+
 ## Manual Integration Test
 1. Start backend and frontend; open **Models** and click *Test* for each agent's model.
 2. On Home, enter e.g. "A to-do app with categories and dark mode".

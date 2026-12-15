@@ -383,6 +383,7 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
         await emit({"type": "warning", "message": f"Could not apply fix to {path}: {reason}"})
 
     written: list[str] = []
+    committed: set[str] = set()  # files that got their own commit (human imitation on)
     backup: dict[str, str | None] = {}
     first = errors[0]["message"].split("\n")[0] if errors else ""
     first = re.sub(r"^(error\s+)?TS\d+:\s*", "", first).rstrip(".")
@@ -423,15 +424,15 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
             if human_imitation(config):  # a commit per file, as a developer would
                 name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
                 subject = f"Fix {name}: {error_summary}"
-                await history.commit(
-                    ws, subject if len(subject) <= 72 else subject[:69] + "...", [path]
-                )
+                message = subject if len(subject) <= 72 else subject[:69] + "..."
+                # Shielded: a stop now still records the file it has just written.
+                await asyncio.shield(history.commit(ws, message, [path]))
+                committed.add(path)
     finally:
-        # Off: one commit for the round, even if the run was stopped mid-way.
-        if written and not human_imitation(config):
-            await asyncio.shield(
-                history.commit(ws, f"Fix build errors (round {rnd})", list(written))
-            )
+        # One commit for the files written and not yet committed: the whole round when human
+        # imitation is off, and on a stop any file cut off before its own commit.
+        if leftover := [p for p in written if p not in committed]:
+            await asyncio.shield(history.commit(ws, f"Fix build errors (round {rnd})", leftover))
     await install_dependencies(state["project_id"], dependencies, emit)
     log.info(
         "fix round %d: changed %s%s",

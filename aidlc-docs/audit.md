@@ -350,3 +350,21 @@ Tests were added for each.
 **Context**: CONSTRUCTION - US-7.1 plan change
 
 ---
+
+## R5 Frontend tests
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Added Vitest (`npm test`). The WebSocket event handling moved out of `useChat` into `lib/chatEvents.ts`: `chatAfterEvent` (chat state after an event), `messageSent`, `runFinished`, and `applyToWorkspace` (editor, file list and preview); `useChat` now only connects, reconnects and hands events over, and no longer re-renders on every store change. 25 tests: `chatEvents.test.ts` (14), `store.test.ts` (5), `useTypewriter.test.ts` (6, `typeStep`). README and build-and-test updated; NFR-18 ✅. Biome and `npm run build` OK.
+**Context**: CONSTRUCTION - R5 (US-7.1)
+
+---
+## R5 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 4 issues (all in code from R3/R4 or the US-6.1 lock), fixed here:
+1. A file with unsaved edits when a build started could still overwrite the agents' rewrite once the editor unlocked. Save now reads the file first; if it changed since it was opened, the user is asked before their version replaces it.
+2. If reloading the chat after `done` failed, the run never ended (spinner, locked editor). The run now ends anyway, with an error asking to refresh.
+3. With human imitation on, a stop during a fix round could leave a file the Fixer wrote without a commit. The Fixer now does what the coder does: shielded per-file commits, and a final commit for any file without one.
+4. R4's kill of a cancelled git command could itself leave `.git/index.lock` behind (SIGKILL). `_git` now waits for git to finish before re-raising; the test checks it ran to the end. 141 backend and 25 frontend tests pass; ruff, mypy, Biome, build OK.
+**Context**: CONSTRUCTION - R5 review
+
+---

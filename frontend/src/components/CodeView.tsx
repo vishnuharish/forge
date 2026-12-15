@@ -80,13 +80,23 @@ export default function CodeView({ projectId, locked = false }: { projectId: str
   const save = useCallback(async () => {
     if (!selectedFile || locked) return;
     try {
+      // The agents may have rewritten the file while it had unsaved edits (the reload is
+      // skipped then). Don't overwrite their version without asking.
+      const onDisk = await api
+        .readFile(projectId, selectedFile)
+        .then((r) => r.content)
+        .catch(() => null);
+      if (onDisk !== saved && !confirm(`${selectedFile} has changed since you opened it. Save your version over it?`)) {
+        setSaveError("Not saved: the file changed since you opened it");
+        return;
+      }
       await api.writeFile(projectId, selectedFile, content);
       setSaved(content);
       setSaveError(null);
     } catch (e) {
       setSaveError((e as Error).message);
     }
-  }, [projectId, selectedFile, content, locked]);
+  }, [projectId, selectedFile, content, saved, locked]);
 
   const tree = useMemo(() => buildTree(files), [files]);
   const ext = selectedFile?.split(".").pop() ?? "";

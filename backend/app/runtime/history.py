@@ -26,9 +26,9 @@ async def _git(ws: Workspace, *args: str) -> tuple[int, str]:
     try:
         out, _ = await proc.communicate()
     except asyncio.CancelledError:
-        # Don't leave git running: it would keep .git/index.lock after our lock is released
-        # and make the next commit fail.
-        proc.kill()
+        # Let git finish before giving up the project's lock: killing it would leave
+        # .git/index.lock behind, and a git still running would hold it, either way making
+        # the next commit fail. Its commands here take well under a second.
         await proc.wait()
         raise
     return proc.returncode or 0, out.decode(errors="replace")

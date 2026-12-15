@@ -32,7 +32,7 @@
 | Persistence | `db.py`, `models.py` | SQLModel |
 
 ## Frontend Components
-Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, `CodeView`, `PreviewFrame`, `SpecView`, `Logo`. Lib: `api`, `useChat`, `store`, `useTypewriter`.
+Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, `CodeView`, `PreviewFrame`, `SpecView`, `Logo`. Lib: `api`, `useChat`, `chatEvents`, `store`, `useTypewriter`.
 
 ## Test Components
 | File | Test functions | Covers |
@@ -46,8 +46,11 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 | `test_run_mode.py` | 6 | Run mode read at start, sent in events |
 | `test_builder.py` | 4 | tsc/vite error parsing |
 | `test_providers.py` | 2 | Model spec parsing |
+| `frontend/src/lib/chatEvents.test.ts` | 14 | Chat state and workspace changes per server event |
+| `frontend/src/lib/store.test.ts` | 5 | Workspace store: live file, versions |
+| `frontend/src/lib/useTypewriter.test.ts` | 6 | `typeStep` typing animation |
 
 ## Totals
 - Backend source files: ~30 Python modules, 8 prompts
 - Frontend source files: 14 TS/TSX
-- Tests: 112 test cases (backend only; 61 at baseline, +51 in cycle `import-contracts`, incl. `test_imports.py`)
+- Tests: 141 backend test cases (61 at baseline, +51 in `import-contracts`, +29 in US-6.1 and US-7.1 so far) and 25 frontend (Vitest, since US-7.1 R5)

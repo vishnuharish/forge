@@ -49,8 +49,9 @@
 | `components/PreviewFrame.tsx` | Preview iframe, desktop/mobile, status polling |
 | `components/SpecView.tsx` | Stored spec and change list |
 | `lib/api.ts` | Typed REST client + `AgentEvent` union |
-| `lib/useChat.ts` | WebSocket connection, reconnect, event dispatch |
-| `lib/store.ts` | Zustand workspace store (live file, versions, follow mode) |
+| `lib/useChat.ts` | WebSocket connection and reconnect; hands each event to `chatEvents` |
+| `lib/chatEvents.ts` | Pure functions: how each server event changes the chat state and the workspace store |
+| `lib/store.ts` | Zustand workspace store (live file, file and preview versions, selected file) |
 | `lib/useTypewriter.ts` | Typing animation toward target content |
 
 ## Design Patterns

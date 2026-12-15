@@ -638,7 +638,7 @@ async def test_a_failed_file_stops_the_rest_of_its_level():
     assert stopped == ["slow"]
 
 
-async def test_a_cancelled_git_command_is_stopped(ws, monkeypatch):
+async def test_a_cancelled_git_command_finishes_before_the_lock_is_released(ws, monkeypatch):
     import asyncio
 
     from app.runtime import history
@@ -647,7 +647,7 @@ async def test_a_cancelled_git_command_is_stopped(ws, monkeypatch):
     real_exec = asyncio.create_subprocess_exec
 
     async def slow_git(*args, **kwargs):  # stands in for a git command that takes a while
-        proc = await real_exec("sleep", "30", **kwargs)
+        proc = await real_exec("sleep", "0.3", **kwargs)
         started.append(proc)
         return proc
 
@@ -658,4 +658,5 @@ async def test_a_cancelled_git_command_is_stopped(ws, monkeypatch):
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
-    assert started[0].returncode is not None  # killed, not left holding .git/index.lock
+    # It ran to the end (not killed mid-write, which would leave .git/index.lock behind).
+    assert started[0].returncode == 0
