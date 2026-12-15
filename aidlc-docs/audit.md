@@ -592,3 +592,10 @@ Left for the user, in the browser (Claude cannot run it):
 **Timestamp**: 2026-12-15T00:00:00Z
 **AI Response**: The code-review subagent found 2 issues in `scripts/replay_build.py`, both fixed: (1) a build that fails with no output gives an error with an empty message, and printing its first line raised IndexError before anything was reported; it now takes the first line with `partition`, checked with an empty and a two-line message. (2) A `node_modules` from an install that was cut off passed the check; the script now looks for `node_modules/.package-lock.json`, which npm writes last (the same check as the preview manager). The MyBank replay gives the same result. `scripts/check.sh` passes.
 **Context**: CONSTRUCTION - R19 review
+
+---
+## CLAUDE.md setup
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "set up CLAUDE.md and all its related files"
+**AI Response**: Added `CLAUDE.md` (commands incl. single tests and the build replay, the run/event architecture, the run config, human imitation, plain-text agent formats, autofix before the Fixer, workspaces and the template, settings precedence, debugging, conventions, and the repo's AI-DLC task workflow), plus `backend/CLAUDE.md` (agent node contract, prompts and `str.format`, Coder levels and Fixer limits, shielded commits, `runtime/imports` rules, keeping event types in step with the frontend, test isolation and the pipeline fakes) and `frontend/CLAUDE.md` (how events reach the screen through `useChat`, `chatEvents` and the store, the Project page hooks, the read-only editor and Save check, Biome/knip/Vitest limits). Claims checked against the code (prompt formatting, Coder parallelism, Fixer limits, shielded commits, test fixtures). No Cursor, Copilot, Codex or Gemini config in the repo. Documentation only: no code change, so no code review.
+**Context**: Repository guidance for Claude Code
