@@ -179,7 +179,8 @@ def _imports_end(lines: list[str]) -> int:
     return end
 
 
-def _add_imports(content: str, imports: str) -> str:
+def add_imports(content: str, imports: str) -> str:
+    """Insert import lines after the file's existing imports, skipping exact duplicates."""
     lines = content.split("\n")
     present = {l.strip() for l in lines}
     new = [l for l in imports.strip("\n").split("\n") if l.strip() not in present or not l.strip()]
@@ -189,11 +190,14 @@ def _add_imports(content: str, imports: str) -> str:
     return "\n".join(lines[:at] + new + lines[at:])
 
 
+_add_imports = add_imports  # old private name
+
+
 def apply_edit(content: str, block: EditBlock) -> str:
     if not block.search.strip():
         # Models use an empty SEARCH to add an import; anything else has no clear place to go.
         if _IMPORTS_ONLY_RE.fullmatch(block.replace):
-            return _add_imports(content, block.replace)
+            return add_imports(content, block.replace)
         raise EditError("SEARCH is empty: copy the exact lines to replace into SEARCH")
     spans = _exact_spans(content, block.search) or _find_lines(content, block.search)
     first = block.search.strip().split("\n")[0][:80]

@@ -163,6 +163,89 @@ async def test_edit_keeps_the_app_context(ws, fake_runtime):
     assert "export interface Account" in prompt  # the shared types
 
 
+async def test_coder_sees_exports_of_files_written_before(ws, fake_runtime):
+    """Each Coder call lists the real exports of the files that exist, so later files import
+    them correctly (default vs named, type vs value) instead of guessing."""
+    coder = CapturingChat(responses=[
+        '<file path="src/types.ts">export type Todo = { id: string };\n'
+        'export interface Filter { done: boolean }\n</file>',
+        '<file path="src/App.tsx">export default function App() { return null }\n</file>',
+    ], prompts=[])
+    fakes = models(
+        planner=["## App\nA todo app"],
+        architect=[json.dumps(PLAN)],
+        responder=["Built it."],
+    )
+    fakes["coder"] = coder
+    await run(ws, "build a todo app", fakes)
+
+    def manifest(prompt: str) -> list[str]:
+        section = prompt.split("follow its purpose.\n", 1)[1]
+        return section.split("\n\n", 1)[0].split("\n")
+
+    first, second = map(manifest, coder.prompts)
+    assert first == ["src/App.tsx: default App"]  # the template's App; types.ts not written yet
+    assert second == ["src/types.ts: type Filter, type Todo"]  # App.tsx is the file being written
+
+
+async def test_reviewer_fixes_import_errors_without_the_fixer(ws, fake_runtime):
+    """An import error with one right answer is fixed by code before the (slow) LLM fixer."""
+    app = 'import type { useState } from "react";\n\nexport default function App() {\n' \
+          '  const [count] = useState(0);\n  return count;\n}\n'
+    fake_runtime.extend([
+        [BuildError("src/App.tsx", 4, "TS1361: 'useState' cannot be used as a value because it "
+                    "was imported using 'import type'.", 19)],
+        [],  # the re-check after the automatic fix
+    ])
+    fakes = models(
+        planner=["## App\nA counter"],
+        architect=[json.dumps(PLAN)],
+        coder=['<file path="src/types.ts">export type Count = number;\n</file>',
+               f'<file path="src/App.tsx">{app}</file>'],
+        fixer=["<file path=\"src/App.tsx\">should not be used</file>"],
+        responder=["Built it."],
+    )
+    state, events = await run(ws, "build a counter", fakes)
+
+    assert ws.read("src/App.tsx").startswith('import { useState } from "react";')
+    assert state["build_errors"] == [] and state.get("fix_round", 0) == 0
+    assert "fixer" not in [e["agent"] for e in events if e["type"] == "agent_start"]
+    status = [e["message"] for e in events if e["type"] == "status" and e["agent"] == "reviewer"]
+    assert status and status[0].startswith("Fixed 1 import problem(s) automatically")
+    assert any(e["type"] == "file_written" and e["agent"] == "reviewer" for e in events)
+
+
+async def test_fixer_is_told_which_module_to_create(ws, fake_runtime):
+    """No file exports the names, so the Fixer gets a note saying what to create, plus the
+    project's exports, and its new file fixes the build."""
+    app = 'import { formatCurrency } from "@/utils";\n\nexport default function App() {\n' \
+          '  return <p>{formatCurrency(1)}</p>;\n}\n'
+    fake_runtime.extend([
+        [BuildError("src/App.tsx", 1, "TS2307: Cannot find module '@/utils' or its corresponding "
+                    "type declarations.", 32)],
+        [],  # after the Fixer (autofix had no single answer, so there is no re-check before it)
+    ])
+    fixer = CapturingChat(responses=[
+        '<file path="src/utils.ts">export const formatCurrency = (n: number) => `$${n}`;\n</file>'],
+        prompts=[])
+    fakes = models(
+        planner=["## App\nA price tag"],
+        architect=[json.dumps(PLAN)],
+        coder=['<file path="src/types.ts">export type Price = number;\n</file>',
+               f'<file path="src/App.tsx">{app}</file>'],
+        responder=["Built it."],
+    )
+    fakes["fixer"] = fixer
+    state, _ = await run(ws, "build a price tag", fakes)
+
+    prompt = fixer.prompts[0]
+    assert "- `@/utils` does not exist. Create `src/utils.ts` exporting: formatCurrency. " \
+           "Imported by: src/App.tsx." in prompt
+    assert "src/types.ts: type Price" in prompt  # the exports list
+    assert ws.exists_file("src/utils.ts") and state["build_errors"] == []
+    assert state["fix_round"] == 1 and len(fixer.prompts) == 1
+
+
 async def test_edit_and_question_routing(ws, fake_runtime):
     ws.write("src/App.tsx", "export default function App() { return <h1>Todo</h1> }\n")
 

@@ -15,6 +15,7 @@ from ..llm.parsing import (
     strip_fence,
 )
 from ..runtime import history
+from ..runtime.imports import exports_manifest
 from ..runtime.preview import preview_manager
 from ..runtime.workspace import Workspace, WorkspaceError
 from .architect import order_files
@@ -129,6 +130,15 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
 
             dep_paths = [d for d in f["depends_on"] if d != path]
             parts = [brief, f"File plan for this change:\n{plan_text}"]
+            # Built now, not before the loop: on local models files are written one at a time,
+            # so each file sees the real exports of every file written before it.
+            manifest = exports_manifest(ws, [p for p in ws.source_files() if p != path])
+            if manifest:
+                parts.append(
+                    "Project files that exist now and their exports. Import only from these or from "
+                    "files in the file plan, with these exact names (`default X` means "
+                    "`import X from`; `type X` means `import type { X } from`). A planned file "
+                    "that is not listed is not written yet: follow its purpose.\n" + manifest)
             if dep_paths:
                 parts.append("Files this one imports from (use their exact exports):\n\n"
                              + ws.snapshot(dep_paths, max_chars=30_000))

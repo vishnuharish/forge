@@ -31,6 +31,7 @@
 | `runtime/builder.py` | `tsc` + `vite build`, error parsing, error formatting with code frames |
 | `runtime/preview.py` | Per-project Vite dev server, port allocation, idle reaper |
 | `runtime/history.py` | Git init/commit/log, human-style commit messages |
+| `runtime/imports.py` | Export analysis, import parsing, exports manifest, automatic import fixes, missing-module notes (cycle `import-contracts`) |
 | `api/projects.py` | Projects, files, history, spec, preview REST |
 | `api/chat.py` | WebSocket run hub (`ProjectRun`) |
 | `api/settings.py` | Settings and models REST |

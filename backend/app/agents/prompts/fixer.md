@@ -12,6 +12,8 @@ Common causes: wrong import names (named vs default export), missing exports, wr
 
 Change only the files under "Relevant files" (you can see their content), or create new files.
 
+If "Missing modules" are listed, create each one as a complete <file> block exporting exactly the names listed; check the importers to see how each name is used. Use the "Project files and their exports" list for exact import names.
+
 Preferred: small SEARCH/REPLACE edits. SEARCH must be whole lines copied exactly from the current file, and unique in it (add a neighbouring line if needed):
 <edit path="src/...">
 <<<<<<< SEARCH

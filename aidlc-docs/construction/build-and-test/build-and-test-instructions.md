@@ -24,7 +24,7 @@ npm run build                 # type-check + production build
 ```bash
 cd backend && uv run pytest
 ```
-Expected: 61 tests pass (53 test functions, some parametrized; verified 2026-12-14). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
+Expected: 112 tests pass (verified 2026-12-15, after cycle `import-contracts`). They use fake LLMs and temporary SQLite/workspaces; no model server needed. `test_builder.py` parses tool output and does not require npm.
 
 ## Manual Integration Test
 1. Start backend and frontend; open **Models** and click *Test* for each agent's model.
@@ -38,3 +38,11 @@ Expected: 61 tests pass (53 test functions, some parametrized; verified 2026-12-
 ## Logs
 - `backend/logs/forge.log` (rotated 5 MB × 5)
 - `backend/logs/llm_io.log` when `LOG_LLM_IO=true`
+
+## Checking the automatic import fixes (cycle `import-contracts`)
+1. Build an app on a local model, e.g. the MyBank prompt (accounts, transactions, loans, `src/types.ts`).
+2. In the timeline, a failed build is followed by a Reviewer line "Fixed N import problem(s) automatically: …", and **Code → History** shows a "Fix imports" commit.
+3. In `backend/logs/forge.log`, look for `auto-fix:` lines. Fewer `fixer: started` lines than before means the model fixer got fewer rounds.
+4. If a file imports a module nobody wrote, the fixer's prompt (in `logs/llm_io.log` with `LOG_LLM_IO=true`) contains "Missing modules … Create `src/….ts` exporting: …".
+
+Replay reference (2026-12-15): MyBank's real first build (project `6ff6a2e7a41e`, commit `76ca1e5`) with real `tsc`: 11 errors → one automatic pass (6 fixes, 1.3 s including builds) → 4 errors. Those were 3× TS2307 `@/utils`, now with a create-file note for the fixer, and 1 real type error (TS2322) left for the fixer.

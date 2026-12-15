@@ -28,3 +28,114 @@
 **Context**: CONSTRUCTION - Build and Test
 
 ---
+
+## Cycle `import-contracts`: Requirements Analysis
+**Timestamp**: 2026-12-14T00:00:00Z
+**User Input**: "is it good if we add the tools for this application, will it improve the coder and fixer agent or how can we fix the coder and fixer agent code mismatch?" Then: "follow the aidlc flow for this fix", and "Split this into tasks and fix increamentally".
+**AI Response**: Analysed `backend/logs/forge.log` for MyBank (`6ff6a2e7a41e`): all 11 first-build errors were cross-file import/export mismatches; fixer rounds took 11–19 min each and made no progress. Recommended deterministic import fixes plus an exports manifest over model tool calling, because a tool loop on the local CPU model re-sends the prompt each turn. Asked Q1–Q4.
+**Answers**: Q1 A (all three parts), Q2 A (backlog tool calling for Claude), Q3 A (fixer creates missing modules from a note), Q4 A (Standard depth).
+**Context**: INCEPTION - Requirements Analysis
+
+---
+
+## Cycle `import-contracts`: Workflow Planning
+**Timestamp**: 2026-12-14T00:00:00Z
+**AI Response**: Planned 8 construction tasks (T1–T8) with a stop after each; skipped user stories, application design and units generation (reasons in the workflow plan). Waiting at gate A.
+**Context**: INCEPTION - Workflow Planning
+
+---
+
+## Cycle `import-contracts`: T1 Prompt fixes
+**Timestamp**: 2026-12-14T00:00:00Z
+**User Input**: "next" (gate A approved)
+**AI Response**: `backend/app/agents/prompts/coder.md`: added two rules: never import project files that are not planned or shown (define small helpers locally instead), and import every type you use. Narrowed the `import type` rule to types and interfaces, naming hooks, components and functions as normal imports. Added the same two rules, shortened, to `coder_edit.md`. Escaped the example's braces for `str.format`. Both prompts render; `uv run pytest`: 61 passed (the graph tests format the coder prompt).
+**Context**: CONSTRUCTION - import-contracts T1 (FR-7.4)
+
+---
+
+## Cycle `import-contracts`: T2 Export analysis
+**Timestamp**: 2026-12-14T00:00:00Z
+**User Input**: "next"
+**AI Response**: Added `backend/app/runtime/imports.py`:
+- `module_exports(text) -> Exports(default, values, types)`: regex-based, ignores comments; handles declarations, `export { a as b, type C }`, re-exports, and default exports by name, by declaration or anonymous.
+- `resolve_module(ws, from_file, spec)`: `@/`, relative paths, extensions, `index` files; returns None for packages and missing files.
+- `exports_manifest(ws, paths, max_chars=1500)`: one line per file, capped.
+
+Added `backend/tests/test_imports.py` (18 cases, using MyBank snippets). On the real MyBank workspace (12 files) the manifest is 669 chars, about 170 tokens (NFR-11). `uv run pytest`: 79 passed.
+**Context**: CONSTRUCTION - import-contracts T2 (U3)
+
+---
+
+## Cycle `import-contracts`: T3 Manifest for the coder
+**Timestamp**: 2026-12-14T00:00:00Z
+**User Input**: "next"
+**AI Response**: In `backend/app/agents/coder.py` `write_one`, each coder call now gets a section "Project files that exist now and their exports", built by `exports_manifest` when that file's turn comes (so with one-at-a-time local coding, every earlier file is listed). It also explains `default X` and `type X`, and leaves out the file being written. Added `test_coder_sees_exports_of_files_written_before` to `backend/tests/test_graph.py`. `uv run pytest`: 80 passed. FR-7.2 and FR-7.4 are now ✅.
+**Context**: CONSTRUCTION - import-contracts T3 (U1, FR-7.2, NFR-11)
+
+---
+
+## Cycle `import-contracts`: T4 Autofix framework + TS1361
+**Timestamp**: 2026-12-14T00:00:00Z
+**User Input**: "next"
+**AI Response**:
+- `backend/app/runtime/imports.py`: added `parse_imports` / `ImportStmt.render` (import statements, including multi-line, `type` modifiers, default and namespace imports). Added `autofix(ws, errors) -> AutofixResult(backup, notes)` with a rule table keyed by TS code; it only edits `src/*.ts(x)` and never `src/main.tsx`. First rule `fix_type_only_value_import` (TS1361) moves the name into a value import (new, or joined to an existing one) and keeps the real types type-only.
+- `backend/app/llm/parsing.py`: `_add_imports` is now public `add_imports` (alias kept).
+- `backend/app/agents/reviewer.py`: `_autofix_imports` runs after `check_project`, at most `AUTOFIX_PASSES = 2` times. Each pass emits `file_written` + `status` events, logs `auto-fix: …`, commits "Fix imports" and re-checks. It runs before the round is judged and uses no fix round.
+
+Deviation from the plan: `autofix` returns `AutofixResult` (backup + notes) instead of a bare dict, so the timeline can say what was fixed.
+
+Tests: 9 new in `test_imports.py` (parse/render, TS1361 cases, untouched cases) and `test_reviewer_fixes_import_errors_without_the_fixer` in `test_graph.py`; that test fails with `AUTOFIX_PASSES = 0`. `uv run pytest`: 90 passed. End-to-end with the real `tsc` on a scratch copy, using MyBank's `useLocalStorage.ts` with `import type { useState, useEffect }`: TS1361 at lines 21 and 23 → autofix → build clean.
+**Context**: CONSTRUCTION - import-contracts T4 (U3 + U1, FR-7.1, FR-7.1a, NFR-10)
+
+---
+
+## Cycle `import-contracts`: T5 Missing names (TS2304/TS2552)
+**Timestamp**: 2026-12-14T00:00:00Z
+**User Input**: "next"
+**AI Response**: Added `fix_missing_name` to `backend/app/runtime/imports.py`, registered for TS2304 and TS2552.
+- React hooks and APIs are imported from `react`; React types are added with `type`.
+- Otherwise the rule imports from the single project file that exports the name (default, value or type). When the name is exported more than once, `src/types.ts` wins; if there is still more than one, or none, nothing changes. TypeScript's "Did you mean" suggestion is ignored.
+- Already-imported names are skipped. The name joins an existing import of the same module (`./types` and `@/types` count as the same); otherwise a new line is added in the file's quote style via `add_imports`.
+
+Helpers: `module_spec`, `_add_import`. Tests: 8 new in `test_imports.py`, using MyBank's first `DepositWithdrawForm` and `DashboardPage` headers. `uv run pytest`: 98 passed. End-to-end with the real `tsc` on a scratch copy of the original `DepositWithdrawForm.tsx` (MyBank commit `416cd4f`): 4 errors (TS2304 Account, TS2552 Transaction ×3) → one automatic pass → build clean.
+**Context**: CONSTRUCTION - import-contracts T5 (U3, FR-7.1b)
+
+---
+
+## Cycle `import-contracts`: T6 Default/named imports (TS2614/TS2613)
+**Timestamp**: 2026-12-14T00:00:00Z
+**User Input**: "next"
+**AI Response**: Added `fix_import_kind` to `backend/app/runtime/imports.py`. It finds the import statement at the error's line (multi-line imports included), resolves the module and checks its real exports:
+- TS2614: `import { X }` → `import X` when the module's default export is X, or when tsc suggested exactly that and the statement has no default yet.
+- TS2613: `import X` → `import { X }` when the module has no default export but exports X by name.
+- Otherwise no change.
+
+**Deviation**: planned as TS1192. Running real `tsc` showed it reports **TS2613** (with a suggestion) when a matching named export exists; TS1192 only appears when there is none, and then there is no safe fix. Requirement FR-7.1c updated.
+
+Tests: 7 new in `test_imports.py` (MyBank `{ useLocalStorage }`, reverse case, multi-line import, 4 cases left alone). `uv run pytest`: 105 passed. End-to-end with the real `tsc` on a scratch project with both errors: one automatic pass → build clean.
+**Context**: CONSTRUCTION - import-contracts T6 (U3, FR-7.1c)
+
+---
+
+## Cycle `import-contracts`: T7 Missing local modules (TS2307) + fixer context
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**:
+- `backend/app/runtime/imports.py`: added `fix_missing_module` (TS2307, project paths only). It rewrites the import spec when exactly one existing file exports every name the import needs (values as values, default by name). It also added `missing_module_notes(ws, errors)`: for each missing project module, the file to create, the names it must export (default/value/type) and the files that import it.
+- `backend/app/agents/reviewer.py` `fixer_node`: the prompt now includes the missing-module notes and the exports manifest of all source files.
+- `backend/app/agents/prompts/fixer.md`: one paragraph on using the notes and the exports list.
+
+Tests: 6 new in `test_imports.py`, including MyBank's three components importing `formatCurrency`/`formatDate` from the never-written `@/utils`. Added `test_fixer_is_told_which_module_to_create` to `test_graph.py`. Its first draft scripted a re-check that does not happen when autofix changes nothing, so it passed via a second fixer round; the script was corrected and the test now asserts exactly one round. `uv run pytest`: 112 passed. End-to-end with the real `tsc`: `@/utils` (exports in `src/lib/format.ts`) rewritten automatically; `@/helpers` (no provider) left, and the note says to create `src/helpers.ts` exporting `formatDate`.
+**Context**: CONSTRUCTION - import-contracts T7 (U3 + U1, FR-7.1d, FR-7.3)
+
+---
+
+## Cycle `import-contracts`: T8 Build and Test, cycle closed
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `uv run pytest`: 112 passed. Replayed MyBank's real first build (commit `76ca1e5` of project `6ff6a2e7a41e`, exported read-only to a scratch folder) with the real `tsc` and the reviewer's automatic passes: 11 errors → 1 pass, 6 fixes (Account/Transaction/Loan imports, `useState`/`useEffect` value import, default `useLocalStorage`), 1.3 s → 4 errors. The 4 are 3× TS2307 `@/utils` (the fixer now gets "Create `src/utils.ts` exporting: formatCurrency, formatDate …") and 1 TS2322 type error that needs the model. The original run spent 3 fixer rounds (~45 min) and stayed at 11.
+NFR-11: coder adds a ~60-token header + manifest (~170 tokens for MyBank); fixer adds notes + manifest ≈ 225 tokens (chars/4 estimate). NFR-10: rules change nothing when ambiguous (tests), and each pass is committed and shown in the timeline. Both ✅.
+Updated build-and-test instructions, requirement statuses, state, code-structure, component inventory and unit test mapping. Not committed; waiting for the user.
+**Context**: CONSTRUCTION - import-contracts T8 (Build and Test)
+
+---

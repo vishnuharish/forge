@@ -19,6 +19,7 @@ Rules for edits:
 - Only if more than about half of the file must change, output the complete file instead as
   <file path="{path}">…full content…</file>
 - Use only imports that exist. If you truly need a missing npm package, add `<dependency name="package-name"/>`.
+- Never import a project file that does not exist or is not in the file plan; define small helpers locally instead. Use `import type` only for types and interfaces, never for hooks, components or functions.
 
 {style}
 

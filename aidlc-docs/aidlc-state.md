@@ -4,8 +4,9 @@
 - **Project**: Forge, a multi-agent AI app builder
 - **Project Type**: Brownfield (working MVP, initial commit `e4f7275`)
 - **Start Date**: 2026-12-14
-- **Current Phase**: INCEPTION complete (as-built baseline), ready for next feature cycle
-- **Current Stage**: Awaiting next feature request
+- **Last Cycle**: `import-contracts` (fix coder/fixer cross-file mismatches), complete 2026-12-15
+- **Current Phase**: Between cycles
+- **Current Stage**: Waiting for the next feature request
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -41,6 +42,12 @@
 ### OPERATIONS PHASE
 - [ ] Placeholder (local-only tool; no deployment pipeline)
 
+## Cycle `import-contracts` (started 2026-12-14)
+- [x] Requirements Analysis → `inception/requirements/import-contracts-questions.md`, `import-contracts-requirements.md`
+- [x] Workflow Planning → `inception/plans/import-contracts-workflow-plan.md`
+- [x] Construction (tasks T1–T8, one at a time) → `construction/plans/import-contracts-tasks.md`
+- [x] Build and Test (T8): 112 tests; MyBank replay 11 → 4 errors with no model call
+
 ## Backlog (candidate next cycles)
 | Item | Source | Status |
 |---|---|---|
@@ -48,6 +55,7 @@
 | One-click rollback to a previous commit | README limitations | Not started |
 | Container sandbox for generated apps | README limitations | Not started |
 | Frontend tests | Code quality assessment | Not started |
+| Tool-calling fixer (read files, run tsc) for when the fixer runs on Claude | `import-contracts` Q2 | Backlog |
 
 ## Next Step
-Start a new AI-DLC cycle with a feature request: Requirements Analysis (brownfield delta) → Workflow Planning.
+Start a new cycle from the backlog or a new request. Worth trying first: rebuild MyBank on the local model and compare fixer rounds with the 2026-12-13 run.

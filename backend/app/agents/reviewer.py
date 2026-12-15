@@ -16,6 +16,7 @@ from ..config import get_settings
 from ..llm.parsing import EditError, apply_edits, parse_dependencies, parse_edits, parse_files
 from ..runtime import history
 from ..runtime.builder import check_project, error_code, files_by_priority, format_errors, is_syntax_error
+from ..runtime.imports import autofix, exports_manifest, missing_module_notes
 from ..runtime.preview import preview_manager
 from ..runtime.workspace import PROTECTED_FILES, Workspace, WorkspaceError
 from .coder import KEEP_ON_NEW_APP, extra_packages_text, install_dependencies
@@ -32,6 +33,8 @@ STUCK_TEMPERATURE = 0.3
 # When stuck, ask for the whole file only if a small local model can rewrite it in one go.
 FULL_FILE_MAX_LINES = 200
 ATTEMPT_DIFF_CHARS = 1_500
+# Automatic import fixes, each followed by a build check (they can reveal further errors).
+AUTOFIX_PASSES = 2
 _STAGE = {0: "syntax", 1: "type", 2: "build"}
 
 
@@ -103,6 +106,32 @@ async def _undo(ws: Workspace, backup: dict[str, str | None], rnd: int, emit) ->
     await history.commit(ws, f"Revert fix round {rnd}: it made the build worse", list(backup))
 
 
+async def _autofix_imports(ws: Workspace, errors: list[dict], emit) -> list[dict]:
+    """Fix import mismatches that have exactly one answer, without a model, and re-check.
+
+    Runs before the fix round is judged and does not count as a round: on a CPU-bound local
+    model an LLM round takes 10+ minutes, this takes one build check.
+    """
+    for _ in range(AUTOFIX_PASSES):
+        if not errors:
+            break
+        result = autofix(ws, errors)
+        if not result.backup:
+            break
+        for path in result.backup:
+            content = ws.read(path)
+            await emit({"type": "file_written", "agent": "reviewer", "path": path,
+                        "lines": content.count("\n"), "content": content})
+        for note in result.notes:
+            log.info("auto-fix: %s", note)
+        shown = "; ".join(result.notes[:5]) + ("; …" if len(result.notes) > 5 else "")
+        await emit({"type": "status", "agent": "reviewer",
+                    "message": f"Fixed {len(result.notes)} import problem(s) automatically: {shown}"})
+        await history.commit(ws, "Fix imports", list(result.backup))
+        errors = [e.to_dict() for e in await check_project(ws)]
+    return errors
+
+
 async def reviewer_node(state: BuildState, config: RunnableConfig) -> dict:
     emit = get_emit(config)
     rnd = state.get("fix_round", 0)
@@ -111,6 +140,7 @@ async def reviewer_node(state: BuildState, config: RunnableConfig) -> dict:
     ws = Workspace(state["project_id"])
     await preview_manager.ensure_installed(state["project_id"])
     errors = [e.to_dict() for e in await check_project(ws)]
+    errors = await _autofix_imports(ws, errors, emit)
     update: dict = {}
     undone = False
     if rnd:
@@ -241,8 +271,12 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
 
     app_context = state.get("project_context") or (
         f"Product spec:\n{state['spec']}" if state.get("spec") else "")
+    manifest = exports_manifest(ws, ws.source_files())
     parts = [app_context,
              f"Build errors to fix:\n\n{format_errors(ws, errors)}",
+             missing_module_notes(ws, errors),
+             ("Project files and their exports (import these with exactly these names; "
+              "`default X` means `import X from`):\n" + manifest) if manifest else "",
              _attempts_text(attempts),
              "Relevant files (the only existing files you may change; line numbers are not "
              f"part of the files):\n\n{snapshot}",

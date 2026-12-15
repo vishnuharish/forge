@@ -25,6 +25,7 @@
 | Builder | `runtime/builder.py` | tsc / vite build checks |
 | Preview manager | `runtime/preview.py` | Dev servers |
 | History | `runtime/history.py` | Git |
+| Imports | `runtime/imports.py` | Exports manifest, automatic import fixes |
 | Project context | `project_context.py` | Spec memory |
 | API | `api/projects.py`, `api/chat.py`, `api/settings.py` | HTTP/WS |
 | Persistence | `db.py`, `models.py` | SQLModel |
@@ -46,4 +47,4 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 ## Totals
 - Backend source files: ~30 Python modules, 8 prompts
 - Frontend source files: 14 TS/TSX
-- Tests: 53 test functions → 61 test cases (backend only)
+- Tests: 112 test cases (backend only; 61 at baseline, +51 in cycle `import-contracts`, incl. `test_imports.py`)

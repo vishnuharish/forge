@@ -61,6 +61,14 @@
 | FR-6.1 | Single-page React app, Tailwind styling, localStorage persistence | ✅ |
 | FR-6.2 | Backend generation (API/DB/auth) for generated apps | ⬜ planned; option not chosen |
 
+### FR-7 Cross-file consistency (cycle `import-contracts`, see `import-contracts-requirements.md`)
+| ID | Requirement | Status |
+|---|---|---|
+| FR-7.1 | Reviewer fixes import errors automatically (TS1361, TS2304/2552, TS2614/2613, TS2307) before the LLM fixer | ✅ |
+| FR-7.2 | Coder gets an exports manifest of the files written so far | ✅ |
+| FR-7.3 | Fixer gets the manifest and missing-module notes | ✅ |
+| FR-7.4 | Coder prompt: `import type` only for types and interfaces | ✅ |
+
 ## Non-Functional Requirements
 | ID | Category | Requirement | Status |
 |---|---|---|---|
@@ -73,3 +81,5 @@
 | NFR-7 | Portability | SQLite default, Postgres optional | ✅ |
 | NFR-8 | Deployment | Local single-user only, single backend process | ✅ by design |
 | NFR-9 | Quality | Backend unit/graph tests with fake LLMs | ✅ (frontend ⬜) |
+| NFR-10 | Safety | Automatic import fixes never guess; each pass is committed and shown in the timeline | ✅ |
+| NFR-11 | Performance | Manifest adds at most ~300 prompt tokens per coder or fixer call | ✅ |
