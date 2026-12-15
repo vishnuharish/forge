@@ -5,8 +5,8 @@
 - **Project Type**: Brownfield (working MVP, initial commit `e4f7275`)
 - **Start Date**: 2026-12-14
 - **Last Cycle**: `import-contracts` (fix coder/fixer cross-file mismatches), complete 2026-12-15
-- **Current Phase**: Between cycles
-- **Current Stage**: Waiting for the next feature request
+- **Current Phase**: CONSTRUCTION (branch `feature/us-6.1-7.1`)
+- **Current Stage**: US-6.1 / US-7.1 task T0 (planning) done; next H1
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -48,6 +48,12 @@
 - [x] Construction (tasks T1–T8, one at a time) → `construction/plans/import-contracts-tasks.md`
 - [x] Build and Test (T8): 112 tests; MyBank replay 11 → 4 errors with no model call
 
+## Cycle `user-stories-6-7` (started 2026-12-15, branch `feature/us-6.1-7.1`)
+- [x] User Stories → E6 / US-6.1, E7 / US-7.1
+- [x] Requirements Analysis → `inception/requirements/human-imitation-questions.md`, `user-stories-6-7-requirements.md`
+- [x] Workflow Planning → `inception/plans/user-stories-6-7-workflow-plan.md`
+- [ ] Construction: T0, H1–H6, R1–R15, one commit per task, each reviewed first → `construction/plans/user-stories-6-7-tasks.md`
+
 ## Backlog (candidate next cycles)
 | Item | Source | Status |
 |---|---|---|
@@ -56,6 +62,8 @@
 | Container sandbox for generated apps | README limitations | Not started |
 | Frontend tests | Code quality assessment | Not started |
 | Tool-calling fixer (read files, run tsc) for when the fixer runs on Claude | `import-contracts` Q2 | Backlog |
+| US-6.1 Toggle human imitation for code generation and fixing | User request 2026-12-15 | In progress (H1–H6) |
+| US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | Planned (R1–R15) |
 
 ## Next Step
-Start a new cycle from the backlog or a new request. Worth trying first: rebuild MyBank on the local model and compare fixer rounds with the 2026-12-13 run.
+Task H1 of `user-stories-6-7` (on the user's go-ahead).

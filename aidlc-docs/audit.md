@@ -139,3 +139,40 @@ Updated build-and-test instructions, requirement statuses, state, code-structure
 **Context**: CONSTRUCTION - import-contracts T8 (Build and Test)
 
 ---
+
+## User Stories: US-6.1 and US-7.1
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "Create Two stories 1. To toggle human imitation on the code generation / fix 2. refactor the entier application, This application code should be easily maintainable, easily readable, easily debuggable, The code should be how the human writes a code"
+**AI Response**: Added Epic E6 / US-6.1 (human imitation toggle) and Epic E7 / US-7.1 (refactor Forge) to `inception/user-stories/stories.md`, with acceptance criteria and units. Checked the code first: "human imitation" covers live typing (`agents/live.py`, `useTypewriter`), per-file human-style commits and the `style.md` prompt rules; the existing "Watch agents code" checkbox only controls switching to the Code tab. Recorded 4 open questions for US-6.1. US-7.1 is planned to be split per unit. Both added to the backlog in `aidlc-state.md` and to the story → unit map.
+**Context**: INCEPTION - User Stories
+
+---
+
+## US-6.1 clarification
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "lets clarify US-6.1"
+**AI Response**: Asked the 4 open questions.
+**Answers**: Q1 A (keep style.md rules when off), Q2 A (keep SEARCH/REPLACE diffs), Q3 A (per project, takes effect from the next run), Q4 A (merge "Watch agents code" into one "Human imitation" toggle). Recorded in `inception/requirements/human-imitation-questions.md`; US-6.1 acceptance criteria updated and the open questions replaced by decisions.
+**Context**: INCEPTION - User Stories / Requirements Analysis
+
+---
+
+## Cycle `user-stories-6-7`: Workflow Planning and task split (T0)
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "Split the User stories into small tasks, create a new branch for the US stories, implement the tasks on the same branch, on completion of each task there should be 1 commit, before every commit the code-review sub agent should be called, If you can't call the subagent, ask me I will trigger the subagent"
+**AI Response**: Created branch `feature/us-6.1-7.1` from `main`. Wrote `user-stories-6-7-requirements.md` (FR-8.1–8.6 for US-6.1, NFR-12–19 for US-7.1), `user-stories-6-7-workflow-plan.md` (US-6.1 first; tooling before refactors; moves separate from changes) and the task list `user-stories-6-7-tasks.md`: T0, H1–H6, R1–R15. Each task gets one commit, after the checks and a code-review subagent run on the uncommitted diff. T0 commits the planning docs.
+**Context**: INCEPTION - Workflow Planning
+
+---
+
+## T0 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 5 issues in the planning docs, all fixed:
+1. Per-file commits are only for the Coder and Fixer; "Fix imports", reverts and "Remove files…" are already single commits.
+2. "Including automatic import fixes" contradicted "Fix imports stays as it is": import fixes are now stated as the same in both modes.
+3. The coder's separate "Remove files that are no longer used" commit was not covered: it stays as is in both modes, and the H4 tests include a delete.
+4. A mid-build toggle would put the UI and backend out of sync: the run's mode is now sent in `run_started` / `run_state`, and the UI follows it during a build (FR-8.2, FR-8.6, H2, H5).
+5. Off-mode editor behaviour was unspecified: the tab and selected file stay; the tree updates and the open file reloads (`CodeView` already reloads on `fileVersion`).
+**Context**: CONSTRUCTION - T0 review
+
+---

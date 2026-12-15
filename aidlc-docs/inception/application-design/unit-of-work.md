@@ -32,3 +32,5 @@ U5 Web UI ──(REST/WS contract)──► U4 API & Persistence ──► U1 Ag
 | US-3.7 ⬜ | U3, U4, U5 |
 | US-4.x | U2, U4, U5 |
 | US-5.1 ⬜ | U1 (prompts, architect, reviewer), U3 (template, preview) depending on option |
+| US-6.1 ⬜ | U1, U3, U4, U5 |
+| US-7.1 ⬜ | all (U1–U5), split per unit |
