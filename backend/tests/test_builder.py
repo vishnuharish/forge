@@ -3,7 +3,7 @@
 import pytest
 
 from app.agents.reviewer import judge_fix
-from app.runtime.builder import BuildError, format_errors, parse_tsc
+from app.runtime.builder import format_errors, parse_tsc
 from app.runtime.workspace import Workspace
 
 TSC = """src/hooks/useAuth.ts(4,9): error TS2345: Argument of type '{ username: string; }' is not assignable to parameter of type 'Credentials'.

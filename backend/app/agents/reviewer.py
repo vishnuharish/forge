@@ -4,8 +4,8 @@ Each fix round is judged against the errors before it. A round that makes the bu
 undone, and the next round is told what was tried so it does something different.
 """
 
-import difflib
 import asyncio
+import difflib
 import logging
 import re
 from collections import Counter
@@ -16,7 +16,13 @@ from langchain_core.runnables import RunnableConfig
 from ..config import get_settings
 from ..llm.parsing import EditError, apply_edits, parse_dependencies, parse_edits, parse_files
 from ..runtime import history
-from ..runtime.builder import check_project, error_code, files_by_priority, format_errors, is_syntax_error
+from ..runtime.builder import (
+    check_project,
+    error_code,
+    files_by_priority,
+    format_errors,
+    is_syntax_error,
+)
 from ..runtime.imports import autofix, exports_manifest, missing_module_notes
 from ..runtime.preview import preview_manager
 from ..runtime.workspace import PROTECTED_FILES, Workspace, WorkspaceError
@@ -304,7 +310,7 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
         follow_up = HumanMessage(
             f"These edits could not be applied:\n{reasons}\n\nOutput the COMPLETE corrected "
             f"content of {', '.join(f'`{p}`' for p in retry)}, each as a <file> block.")
-        text = await run_llm(llm, messages + [AIMessage(text), follow_up], emit, "fixer",
+        text = await run_llm(llm, [*messages, AIMessage(text), follow_up], emit, "fixer",
                              on_text=make_streamer(ws, emit, "fixer", config))
         for f in parse_files(text):
             if f.path in failed:

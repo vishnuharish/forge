@@ -19,8 +19,15 @@ from ..runtime.imports import exports_manifest
 from ..runtime.preview import preview_manager
 from ..runtime.workspace import Workspace, WorkspaceError
 from .architect import order_files
-from .common import (agent_is_local, agent_model, get_emit, human_imitation, load_prompt,
-                     run_llm, system)
+from .common import (
+    agent_is_local,
+    agent_model,
+    get_emit,
+    human_imitation,
+    load_prompt,
+    run_llm,
+    system,
+)
 from .live import make_streamer
 from .state import BuildState, PlannedFile
 

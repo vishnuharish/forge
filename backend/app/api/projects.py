@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -109,7 +109,7 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
 def touch_project(session: Session, project_id: str) -> None:
     project = session.get(Project, project_id)
     if project:
-        project.updated_at = datetime.now(timezone.utc)
+        project.updated_at = datetime.now(UTC)
         session.add(project)
         session.commit()
 

@@ -73,7 +73,7 @@ async def log_entries(ws: Workspace, limit: int = 50) -> list[dict]:
             continue
         h, author, date, subject = lines[0].split("\x1f", 3)
         entries.append({"hash": h, "author": author, "date": date, "message": subject,
-                        "files": [l for l in lines[1:] if l]})
+                        "files": [path for path in lines[1:] if path]})
     return entries
 
 

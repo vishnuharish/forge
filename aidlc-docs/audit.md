@@ -279,3 +279,17 @@ Tests were added for each.
 **Context**: CONSTRUCTION - H6 review
 
 ---
+
+## R1 Python lint
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "start the refactoring work, remember each task that has code changes has to be reviewed by the code review subagent and commited."
+**AI Response**: Added `ruff` as a backend dev dependency, configured in `pyproject.toml` (rules E, W, F, I, B, BLE, UP, SIM, RUF; `fastapi.Depends` allowed in defaults; line length left to the formatter in R2). Fixed all 44 findings: import order, `datetime.UTC`, `TimeoutError`, ambiguous `l` names, one nested `if`, an unused import and variable in tests, a shared mutable list on the tests' `CapturingChat`, and the preview's log-reading task, which was not kept referenced and could be garbage-collected (now stored on `PreviewServer.log_reader`). Enabling BLE made the existing `# noqa: BLE001` comments meaningful; two unneeded ones were removed. `uv run ruff check` clean; 139 tests pass.
+**Context**: CONSTRUCTION - R1 (US-7.1)
+
+---
+## R1 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no issues.
+**Context**: CONSTRUCTION - R1 review
+
+---

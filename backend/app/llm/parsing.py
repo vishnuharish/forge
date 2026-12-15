@@ -122,7 +122,7 @@ def _find_lines(content: str, search: str) -> list[tuple[int, int]]:
     """Every place `search` matches whole lines, ignoring indentation and trailing
     whitespace. Returns char spans."""
     c_lines = content.split("\n")
-    s_lines = [l.strip() for l in search.split("\n")]
+    s_lines = [line.strip() for line in search.split("\n")]
     while s_lines and not s_lines[0]:
         s_lines.pop(0)
     while s_lines and not s_lines[-1]:
@@ -182,9 +182,10 @@ def _imports_end(lines: list[str]) -> int:
 def add_imports(content: str, imports: str) -> str:
     """Insert import lines after the file's existing imports, skipping exact duplicates."""
     lines = content.split("\n")
-    present = {l.strip() for l in lines}
-    new = [l for l in imports.strip("\n").split("\n") if l.strip() not in present or not l.strip()]
-    if not any(l.strip() for l in new):
+    present = {line.strip() for line in lines}
+    new = [line for line in imports.strip("\n").split("\n")
+           if line.strip() not in present or not line.strip()]
+    if not any(line.strip() for line in new):
         return content
     at = _imports_end(lines)
     return "\n".join(lines[:at] + new + lines[at:])

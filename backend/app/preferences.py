@@ -3,7 +3,7 @@
 A run reads them once, when it starts, so changing a preference mid-build affects the next run.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
@@ -33,7 +33,7 @@ def save(session: Session, project_id: str, *, human_imitation: bool) -> Project
         if row is None:
             row = ProjectPreferences(project_id=project_id)
         row.human_imitation = human_imitation
-        row.updated_at = datetime.now(timezone.utc)
+        row.updated_at = datetime.now(UTC)
         session.add(row)
         try:
             session.commit()

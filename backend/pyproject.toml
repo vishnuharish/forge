@@ -18,7 +18,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-asyncio>=0.24"]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.17.7",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -28,3 +32,21 @@ pythonpath = ["."]
 
 [tool.uv]
 package = false
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["workspace", "templates", "logs"]
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I import order, B bugbear, UP pyupgrade,
+# BLE broad `except Exception` (each one needs a reason), SIM simplifications,
+# RUF ruff-specific checks.
+select = ["E", "W", "F", "I", "B", "BLE", "UP", "SIM", "RUF"]
+ignore = [
+    "E501",  # line length is left to the formatter (R2)
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency injection is meant to be called in parameter defaults.
+extend-immutable-calls = ["fastapi.Depends"]

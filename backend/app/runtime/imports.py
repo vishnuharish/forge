@@ -362,7 +362,7 @@ def _import_at_line(text: str, line: int) -> ImportStmt | None:
     """The import statement that contains the error's line (imports can span lines)."""
     if line < 1:
         return None
-    offset = sum(len(l) + 1 for l in text.split("\n")[:line - 1])
+    offset = sum(len(row) + 1 for row in text.split("\n")[:line - 1])
     return next((s for s in parse_imports(text) if s.start <= offset <= s.end), None)
 
 

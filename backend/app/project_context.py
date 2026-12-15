@@ -7,7 +7,7 @@ accounts and transactions, not to-do items).
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlmodel import Session, select
 
@@ -76,11 +76,11 @@ def record_run(project_id: str, request: str, state: dict) -> None:
             row.changes = [*row.changes, {  # a new list, so SQLAlchemy sees the change
                 "request": request,
                 "files": state["written_files"],
-                "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "at": datetime.now(UTC).isoformat(timespec="seconds"),
             }]
         else:
             return  # questions, and edits that changed nothing, aren't recorded
-        row.updated_at = datetime.now(timezone.utc)
+        row.updated_at = datetime.now(UTC)
         session.add(row)
         session.commit()
     log.info("project context updated (%s)", "new spec" if intent == "new_app" else "change added")

@@ -23,7 +23,7 @@ If the code-review subagent cannot be started, stop and ask the user to start it
 
 ## US-7.1 Maintainable codebase
 Tooling first, so each later refactor is checked by it.
-- [ ] **R1 Python lint**: `ruff` (dev dependency + config in `pyproject.toml`), fix the lint findings. (NFR-13)
+- [x] **R1 Python lint**: `ruff` (dev dependency + config in `pyproject.toml`), fix the lint findings. (NFR-13)
 - [ ] **R2 Python format**: `ruff format` across `backend/`; a mechanical commit only. (NFR-13)
 - [ ] **R3 Python types**: `mypy` config for `backend/app`; fix the type errors. (NFR-13)
 - [ ] **R4 Frontend lint and format**: ESLint (flat config, typescript-eslint, react-hooks) + Prettier; `npm run lint` and `npm run format`; fix the findings. (NFR-14)

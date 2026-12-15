@@ -9,10 +9,10 @@ from dataclasses import dataclass, field
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlmodel import Session, select
 
+from .. import preferences, project_context
 from ..agents.graph import run_build
 from ..db import engine, load_runtime_settings
 from ..logging_setup import current_project
-from .. import preferences, project_context
 from ..models import Message, Project
 from .projects import touch_project
 
@@ -63,7 +63,7 @@ def _read_mode(project_id: str) -> bool:
     """The project's human imitation setting; on if it cannot be read, so the run still goes."""
     try:
         return preferences.load(project_id).human_imitation
-    except Exception:  # noqa: BLE001 - any database error; the default is a safe mode
+    except Exception:
         log.exception("could not read the project's preferences; using human imitation on")
         return True
 
@@ -148,7 +148,7 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
     except asyncio.CancelledError:
         status, reply = "cancelled", (run.partial_reply or "") + "\n\n_Stopped._"
         log.warning("run cancelled by user")
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log.exception("run failed")
         status = "error"
         reply = f"Something went wrong: `{e.__class__.__name__}: {str(e)[:400]}`"

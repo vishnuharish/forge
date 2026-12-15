@@ -5,6 +5,7 @@ import shutil
 
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from pydantic import Field
 
 from app.agents import graph as graph_mod
 from app.agents import reviewer as reviewer_mod
@@ -165,7 +166,7 @@ async def test_edit_with_no_changes_goes_to_build_check(ws, fake_runtime):
 class CapturingChat(FakeListChatModel):
     """A fake model that also keeps every prompt it was sent."""
 
-    prompts: list = []
+    prompts: list = Field(default_factory=list)
 
     async def _astream(self, messages, *args, **kwargs):
         self.prompts.append("\n".join(str(m.content) for m in messages))
@@ -387,7 +388,7 @@ async def test_fixer_cannot_rewrite_files_it_was_not_shown(ws, fake_runtime):
     fixed = GOOD_APP.replace('"12"', "12")
     fixer = FakeListChatModel(responses=[
         f'<file path="src/App.tsx">{fixed}</file>\n<file path="src/Footer.tsx">broken</file>'])
-    state, events = await run(ws, "show the total", edit_run_models(fixer))
+    _state, events = await run(ws, "show the total", edit_run_models(fixer))
     assert "<footer>ok</footer>" in ws.read("src/Footer.tsx")
     assert any(e["type"] == "warning" and "Skipped src/Footer.tsx" in e["message"] for e in events)
     assert ws.read("src/App.tsx") == fixed

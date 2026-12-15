@@ -11,8 +11,8 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.runnables import RunnableConfig
 
 from ..llm.parsing import strip_thinking
-from ..logging_setup import llm_io_log
 from ..llm.providers import ModelSpec, get_chat_model, parse_model_spec
+from ..logging_setup import llm_io_log
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
 

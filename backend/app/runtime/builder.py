@@ -38,7 +38,7 @@ async def _run(cmd: list[str], cwd, timeout: int) -> tuple[int, str]:
     )
     try:
         out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         proc.kill()
         return 1, f"command timed out after {timeout}s: {' '.join(cmd)}"
     return proc.returncode or 0, out.decode(errors="replace")
@@ -51,11 +51,11 @@ def parse_tsc(output: str) -> list[BuildError]:
         if m:
             errors.append(BuildError(m["file"].strip(), int(m["line"]), m["msg"].strip(),
                                      int(m["col"])))
-        elif errors and raw[:1] in (" ", "\t") and raw.strip():
+        elif (errors and raw[:1] in (" ", "\t") and raw.strip()
+              and len(errors[-1].message) < MAX_MESSAGE_CHARS):
             # tsc explains an error on indented lines below it; they often name the real cause
             # ("Property 'password' is missing in type …").
-            if len(errors[-1].message) < MAX_MESSAGE_CHARS:
-                errors[-1].message += "\n" + raw.strip()
+            errors[-1].message += "\n" + raw.strip()
     return errors
 
 
@@ -64,8 +64,8 @@ def parse_vite(output: str) -> list[BuildError]:
         return []
     m = _VITE_RE.search(output)
     # Keep the most informative chunk of output as the message.
-    lines = [l for l in output.splitlines() if l.strip() and "vite v" not in l]
-    err_idx = next((i for i, l in enumerate(lines) if "error" in l.lower()), 0)
+    lines = [line for line in output.splitlines() if line.strip() and "vite v" not in line]
+    err_idx = next((i for i, line in enumerate(lines) if "error" in line.lower()), 0)
     message = "\n".join(lines[err_idx: err_idx + 8])[:1500]
     if m:
         return [BuildError(m["file"], int(m["line"]), message, int(m["col"] or 0))]

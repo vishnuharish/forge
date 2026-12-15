@@ -25,6 +25,8 @@ class PreviewServer:
     error: str = ""
     last_used: float = field(default_factory=time.monotonic)
     log_tail: list[str] = field(default_factory=list)
+    # Keeps the task that reads the dev server's output alive (asyncio holds tasks weakly).
+    log_reader: asyncio.Task[None] | None = None
 
     @property
     def url(self) -> str | None:
@@ -128,7 +130,7 @@ class PreviewManager:
                 "--host", "127.0.0.1",
                 cwd=str(ws.root), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             )
-            asyncio.create_task(self._pump_logs(srv))
+            srv.log_reader = asyncio.create_task(self._pump_logs(srv))
             if await self._wait_ready(srv):
                 srv.status = "running"
             else:
@@ -160,7 +162,7 @@ class PreviewManager:
             srv.process.terminate()
             try:
                 await asyncio.wait_for(srv.process.wait(), 5)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 srv.process.kill()
         srv.process = None
 
