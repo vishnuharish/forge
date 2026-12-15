@@ -1,6 +1,7 @@
 """Runs the full LangGraph pipeline with fake LLMs and a fake build step."""
 
 import json
+import shutil
 
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
@@ -390,3 +391,122 @@ async def test_fixer_cannot_rewrite_files_it_was_not_shown(ws, fake_runtime):
     assert "<footer>ok</footer>" in ws.read("src/Footer.tsx")
     assert any(e["type"] == "warning" and "Skipped src/Footer.tsx" in e["message"] for e in events)
     assert ws.read("src/App.tsx") == fixed
+
+
+# ---------- commits in each human imitation mode ----------
+
+needs_git = pytest.mark.skipif(not shutil.which("git"), reason="git not installed")
+
+
+async def commit_log(ws, since: int = 0) -> list[tuple[str, list[str]]]:
+    """(subject, files) for each commit, oldest first, skipping the first `since`."""
+    from app.runtime import history
+
+    entries = [(c["message"], sorted(c["files"])) for c in await history.log_entries(ws)]
+    return list(reversed(entries))[since:]
+
+
+def new_app_with_a_fix():
+    return models(
+        planner=["spec"],
+        architect=[json.dumps({"files": [{"path": "src/types.ts", "purpose": "types"},
+                                         {"path": "src/App.tsx", "purpose": "root"}]})],
+        coder=['<file path="src/types.ts">export type Todo = { id: string };</file>',
+               '<file path="src/App.tsx">bad</file>'],
+        fixer=['<file path="src/App.tsx">export default function App() { return null }\n</file>'],
+        responder=["Done."],
+    )
+
+
+@needs_git
+async def test_new_app_commits_each_file_with_human_imitation_on(ws, fake_runtime):
+    from app.runtime import history
+
+    await history.init_repo(ws)
+    before = len(await history.log_entries(ws))
+    fake_runtime.extend([[BuildError("src/App.tsx", 1, "TS2304: Cannot find name 'bad'.")], []])
+    await run(ws, "build a todo app", new_app_with_a_fix(), human_imitation=True)
+    assert await commit_log(ws, before) == [
+        ("Add types", ["src/types.ts"]),
+        ("Add App component", ["src/App.tsx"]),
+        ("Fix App: cannot find name 'bad'", ["src/App.tsx"]),
+    ]
+
+
+@needs_git
+async def test_new_app_commits_once_per_step_with_human_imitation_off(ws, fake_runtime):
+    from app.runtime import history
+
+    await history.init_repo(ws)
+    before = len(await history.log_entries(ws))
+    fake_runtime.extend([[BuildError("src/App.tsx", 1, "TS2304: Cannot find name 'bad'.")], []])
+    await run(ws, "build a todo app\nwith dark mode", new_app_with_a_fix(), human_imitation=False)
+    assert await commit_log(ws, before) == [
+        ("Build: build a todo app", ["src/App.tsx", "src/types.ts"]),
+        ("Fix build errors (round 1)", ["src/App.tsx"]),
+    ]
+
+
+@needs_git
+@pytest.mark.parametrize("human_imitation", [True, False])
+async def test_an_edit_that_deletes_a_file(ws, fake_runtime, human_imitation):
+    """Removing files is its own commit in both modes; the written files follow the mode."""
+    from app.runtime import history
+
+    await history.init_repo(ws)
+    ws.write("src/App.tsx", "export default function App() { return <h1>Todo</h1> }\n")
+    ws.write("src/Old.tsx", "export default function Old() { return null }\n")
+    ws.write("src/Footer.tsx", "export default function Footer() { return null }\n")
+    await history.commit(ws, "Start")
+    before = len(await history.log_entries(ws))
+    fakes = models(
+        router=['{"intent": "edit"}'],
+        architect=[json.dumps({"files": [
+            {"path": "src/App.tsx", "purpose": "purple header"},
+            {"path": "src/Footer.tsx", "purpose": "add a copyright line"}],
+            "delete": ["src/Old.tsx"]})],
+        coder=['<file path="src/App.tsx">export default function App() { return <h1 className="p">Todo</h1> }</file>',
+               '<file path="src/Footer.tsx">export default function Footer() { return <p>(c)</p> }</file>'],
+        responder=["Done."],
+    )
+    await run(ws, "purple header, footer copyright, drop Old", fakes, human_imitation=human_imitation)
+    commits = await commit_log(ws, before)
+    assert commits[0] == ("Remove files that are no longer used", ["src/Old.tsx"])
+    if human_imitation:
+        assert commits[1:] == [("Update App component: purple header", ["src/App.tsx"]),
+                               ("Update Footer component: add a copyright line", ["src/Footer.tsx"])]
+    else:
+        assert commits[1:] == [("Edit: purple header, footer copyright, drop Old",
+                                ["src/App.tsx", "src/Footer.tsx"])]
+
+
+def test_request_commit_message_is_one_short_line():
+    from app.runtime.history import request_commit_message
+
+    assert request_commit_message("Edit", "  make it blue\nand bigger ") == "Edit: make it blue"
+    assert request_commit_message("Build", "") == "Build: changes"
+    long = request_commit_message("Build", "x" * 200)
+    assert len(long) == 72 and long.endswith("...")
+
+
+class FailingCoder(FakeListChatModel):
+    """Writes the first file, then the model call fails (a timeout, a dropped connection)."""
+
+    async def _astream(self, messages, *args, **kwargs):
+        if "src/App.tsx" in str(messages[-1].content).rsplit("Now write", 1)[-1]:
+            raise ConnectionError("model went away")
+        async for chunk in super()._astream(messages, *args, **kwargs):
+            yield chunk
+
+
+@needs_git
+async def test_files_written_before_a_failure_are_still_committed_when_off(ws, fake_runtime):
+    from app.runtime import history
+
+    await history.init_repo(ws)
+    before = len(await history.log_entries(ws))
+    fakes = new_app_with_a_fix()
+    fakes["coder"] = FailingCoder(responses=['<file path="src/types.ts">export type Todo = { id: string };</file>'])
+    with pytest.raises(ConnectionError):
+        await run(ws, "build a todo app", fakes, human_imitation=False)
+    assert await commit_log(ws, before) == [("Build: build a todo app", ["src/types.ts"])]

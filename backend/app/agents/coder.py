@@ -19,7 +19,8 @@ from ..runtime.imports import exports_manifest
 from ..runtime.preview import preview_manager
 from ..runtime.workspace import Workspace, WorkspaceError
 from .architect import order_files
-from .common import agent_is_local, agent_model, get_emit, load_prompt, run_llm, system
+from .common import (agent_is_local, agent_model, get_emit, human_imitation, load_prompt,
+                     run_llm, system)
 from .live import make_streamer
 from .state import BuildState, PlannedFile
 
@@ -95,6 +96,8 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
         await emit({"type": "agent_end", "agent": "coder", "detail": "No files to write"})
         return {"written_files": [], "dependencies": sorted(set(deps))}
 
+    # Human imitation: a commit per file, as a developer would. Off: one commit for the run.
+    per_file_commits = human_imitation(config)
     llm = agent_model(config, "coder", temperature=0.2, max_tokens=12_000)
     sem = asyncio.Semaphore(1 if agent_is_local(config, "coder") else 4)
     style = load_prompt("style")
@@ -174,11 +177,24 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
             new_deps.extend(parse_dependencies(text))
             await emit({"type": "file_written", "agent": "coder", "path": path,
                         "lines": content.count("\n"), "content": content})
-            is_new = current is None or intent == "new_app"
-            await history.commit(ws, history.file_commit_message(path, f["purpose"], is_new), [path])
+            if per_file_commits:
+                is_new = current is None or intent == "new_app"
+                await history.commit(ws, history.file_commit_message(path, f["purpose"], is_new),
+                                     [path])
 
-    for level in order_files(plan):
-        await asyncio.gather(*(write_one(f) for f in level))
+    try:
+        for level in order_files(plan):
+            # Let every file of the level finish before an error is raised, so nothing is still
+            # being written when the files are committed below.
+            results = await asyncio.gather(*(write_one(f) for f in level), return_exceptions=True)
+            if failures := [r for r in results if isinstance(r, BaseException)]:
+                raise failures[0]
+    finally:
+        # Off: one commit for the files written, even if the run was stopped or failed.
+        if not per_file_commits and written:
+            prefix = "Build" if intent == "new_app" else "Edit"
+            message = history.request_commit_message(prefix, state["user_message"])
+            await asyncio.shield(history.commit(ws, message, list(written)))
 
     await install_dependencies(state["project_id"], new_deps, emit)
     await emit({"type": "agent_end", "agent": "coder", "detail": f"Wrote {len(written)} file(s)"})

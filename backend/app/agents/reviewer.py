@@ -5,6 +5,7 @@ undone, and the next round is told what was tried so it does something different
 """
 
 import difflib
+import asyncio
 import logging
 import re
 from collections import Counter
@@ -20,7 +21,7 @@ from ..runtime.imports import autofix, exports_manifest, missing_module_notes
 from ..runtime.preview import preview_manager
 from ..runtime.workspace import PROTECTED_FILES, Workspace, WorkspaceError
 from .coder import KEEP_ON_NEW_APP, extra_packages_text, install_dependencies
-from .common import agent_model, get_emit, load_prompt, run_llm, system
+from .common import agent_model, get_emit, human_imitation, load_prompt, run_llm, system
 from .live import make_streamer
 from .state import BuildState
 
@@ -318,29 +319,35 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
     first = errors[0]["message"].split("\n")[0] if errors else ""
     first = re.sub(r"^(error\s+)?TS\d+:\s*", "", first).rstrip(".")
     error_summary = (first[:1].lower() + first[1:]) if first else "build errors"
-    for path, content in updates.items():
-        if path in UNEDITABLE or path in KEEP_ON_NEW_APP - {"src/index.css"}:
-            continue
-        exists = ws.exists_file(path)
-        if exists and path not in shown:
-            # It never saw this file, so a rewrite would be blind (this broke working files).
-            await emit({"type": "warning", "message": f"Skipped {path}: the Fixer was not shown this file"})
-            continue
-        old = ws.read(path) if exists else None
-        if old == content:
-            continue
-        try:
-            ws.write(path, content)
-        except WorkspaceError as e:
-            await emit({"type": "warning", "message": str(e)})
-            continue
-        backup[path] = old
-        written.append(path)
-        await emit({"type": "file_written", "agent": "fixer", "path": path,
-                    "lines": content.count("\n"), "content": content})
-        name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-        subject = f"Fix {name}: {error_summary}"
-        await history.commit(ws, subject if len(subject) <= 72 else subject[:69] + "...", [path])
+    try:
+        for path, content in updates.items():
+            if path in UNEDITABLE or path in KEEP_ON_NEW_APP - {"src/index.css"}:
+                continue
+            exists = ws.exists_file(path)
+            if exists and path not in shown:
+                # It never saw this file, so a rewrite would be blind (this broke working files).
+                await emit({"type": "warning", "message": f"Skipped {path}: the Fixer was not shown this file"})
+                continue
+            old = ws.read(path) if exists else None
+            if old == content:
+                continue
+            try:
+                ws.write(path, content)
+            except WorkspaceError as e:
+                await emit({"type": "warning", "message": str(e)})
+                continue
+            backup[path] = old
+            written.append(path)
+            await emit({"type": "file_written", "agent": "fixer", "path": path,
+                        "lines": content.count("\n"), "content": content})
+            if human_imitation(config):  # a commit per file, as a developer would
+                name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+                subject = f"Fix {name}: {error_summary}"
+                await history.commit(ws, subject if len(subject) <= 72 else subject[:69] + "...", [path])
+    finally:
+        # Off: one commit for the round, even if the run was stopped mid-way.
+        if written and not human_imitation(config):
+            await asyncio.shield(history.commit(ws, f"Fix build errors (round {rnd})", list(written)))
     await install_dependencies(state["project_id"], dependencies, emit)
     log.info("fix round %d: changed %s%s", rnd, ", ".join(written) or "nothing",
              " (retry after no progress)" if stuck else "")

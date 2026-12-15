@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 from datetime import datetime, timezone
 
@@ -14,6 +15,7 @@ from ..runtime import history
 from ..runtime.preview import preview_manager
 from ..runtime.workspace import Workspace, WorkspaceError
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 _background: set[asyncio.Task] = set()
 
@@ -94,8 +96,13 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
             if attempt or session.get(ProjectPreferences, project_id) is None:
                 raise
             project = _get_project(session, project_id)
-    # Files go last, so a failed delete never leaves a project without its files.
-    Workspace(project_id).delete()
+    # Files go last, so a failed delete never leaves a project without its files. The project
+    # is gone by now, so a file that cannot be removed (locked, or still being written) is
+    # logged, not reported as a failed delete that could never be retried.
+    try:
+        Workspace(project_id).delete()
+    except OSError:
+        log.exception("project %s deleted, but some of its files could not be removed", project_id)
     return {"ok": True}
 
 

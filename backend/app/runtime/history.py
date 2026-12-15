@@ -77,6 +77,13 @@ async def log_entries(ws: Workspace, limit: int = 50) -> list[dict]:
     return entries
 
 
+def request_commit_message(prefix: str, request: str) -> str:
+    """'Build: a todo app with dark mode' — one commit for a whole run's files."""
+    first_line = request.strip().split("\n", 1)[0].strip() or "changes"
+    subject = f"{prefix}: {first_line}"
+    return subject if len(subject) <= 72 else subject[:69] + "..."
+
+
 def file_commit_message(path: str, purpose: str, is_new: bool) -> str:
     """'Add TodoList component' / 'Update App: purple header' — like a developer would write."""
     name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]

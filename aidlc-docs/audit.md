@@ -229,3 +229,21 @@ Tests were added for each.
 **Context**: CONSTRUCTION - H3 review
 
 ---
+
+## H4 Grouped commits off
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: With human imitation off, the Coder skips its per-file commits and makes one commit for the files it wrote ("Build: <request>" for a new app, "Edit: <request>" otherwise; new `history.request_commit_message`, first line of the request, at most 72 characters), and the Fixer makes one "Fix build errors (round N)" commit per round. With it on, nothing changes. "Remove files that are no longer used", "Fix imports", reverts and hand edits are the same in both modes. New graph tests on git-initialised workspaces: a new app with a fix round in each mode, and an edit that deletes a file in each mode, checking subjects and files per commit. Full suite: 139 passed.
+**Context**: CONSTRUCTION - H4 (FR-8.4)
+
+---
+
+## H4 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 4 issues, all fixed:
+1–2. With human imitation off, a Coder run that was stopped, or where one file's model call failed, left the files already written uncommitted (and other files of the same level could still be written after the error). Each level is now gathered with `return_exceptions=True` (the first error is re-raised after the level finishes), and the grouped commit runs in a `finally`, shielded from cancellation. New test: a failing second file still commits the first as "Build: …".
+3. The same for the Fixer's "Fix build errors (round N)" commit: now in a `finally`, shielded.
+4. (From H3) With the files removed after the database commit, an `OSError` from removing them gave a 500 for a project that was already deleted, and the files could never be cleaned up through the API. It is now logged and the delete succeeds. New test.
+**Context**: CONSTRUCTION - H4 review
+
+---

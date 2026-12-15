@@ -172,3 +172,15 @@ def test_a_delete_that_fails_keeps_the_projects_files(client, project_id):
     assert ws.root.exists()
     with Session(engine()) as s:
         assert s.get(Project, project_id) is not None
+
+
+def test_files_that_cannot_be_removed_do_not_fail_the_delete(client, project_id, monkeypatch):
+    from app.runtime.workspace import Workspace
+
+    def locked(self):
+        raise PermissionError("file in use")
+
+    monkeypatch.setattr(Workspace, "delete", locked)
+    assert client.delete(f"/api/projects/{project_id}").json() == {"ok": True}
+    with Session(engine()) as s:
+        assert s.get(Project, project_id) is None
