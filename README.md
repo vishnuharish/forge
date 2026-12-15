@@ -109,10 +109,10 @@ The tests cover output parsing, applying diffs, workspace path sandboxing, depen
 
 ## Code checks
 ```bash
-scripts/check.sh          # every check: lint, formatting, types and tests, backend and frontend
+scripts/check.sh          # every check: lint, formatting, types, unused code and tests, backend and frontend
 scripts/check.sh --fix    # first rewrite formatting and apply safe lint fixes
 ```
-It runs every check even when one fails, lists the ones that failed, and exits non-zero if any did. One at a time: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run pytest` in `backend/`; `npm run check` (Biome), `npm run typecheck`, `npm test` in `frontend/` (after `npm install`). A rule is switched off for one line only with a comment that gives the reason (`# noqa: BLE001 - …`, `// biome-ignore lint/…: …`).
+It runs every check even when one fails, lists the ones that failed, and exits non-zero if any did. One at a time: `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run vulture`, `uv run pytest` in `backend/`; `npm run check` (Biome), `npm run typecheck`, `npm run unused` (knip), `npm test` in `frontend/` (after `npm install`). Unused code: vulture cannot see names used only as strings or by frameworks; each one it reports wrongly goes in `backend/vulture_whitelist.py` with where it is used. A rule is switched off for one line only with a comment that gives the reason (`# noqa: BLE001 - …`, `// biome-ignore lint/…: …`).
 
 ## Limitations (MVP)
 - Generated apps run on your machine with your user's permissions, with no container sandbox. Only build apps you trust.

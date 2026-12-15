@@ -7,6 +7,7 @@
 
 ## Code Quality Indicators
 - **Linting / formatting**: ruff (lint + format) and mypy for the backend; Biome (lint + format) for the frontend (since US-7.1 R1–R4).
+- **Unused code**: vulture for the backend, knip for the frontend (unused files, exports and dependencies), both in `scripts/check.sh` (since US-7.1 R15).
 - **Code style**: Consistent; small modules, docstrings that explain *why*; shared style rules for generated code in `prompts/style.md`.
 - **Documentation**: Good README (setup, architecture, limitations).
 

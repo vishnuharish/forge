@@ -149,7 +149,7 @@ async def test_idle_previews_are_stopped(manager, project_id, monkeypatch):
     real_sleep = asyncio.sleep
     rounds = 0
 
-    async def quick_sleep(seconds):  # the reaper checks once a minute; don't wait for it
+    async def quick_sleep(_seconds):  # the reaper checks once a minute; don't wait for it
         nonlocal rounds
         rounds += 1
         if rounds > 1:

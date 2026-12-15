@@ -52,7 +52,7 @@ export interface Message {
   created_at: string;
 }
 
-export interface SpecChange {
+interface SpecChange {
   request: string;
   files: string[];
   at: string;

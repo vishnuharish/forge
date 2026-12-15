@@ -518,3 +518,16 @@ Tests were added for each.
 **Timestamp**: 2026-12-15T00:00:00Z
 **AI Response**: The code-review subagent found no issues.
 **Context**: CONSTRUCTION - R14 review
+
+---
+## R15 Unused code
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Added vulture (backend dev dependency, `[tool.vulture]` in `pyproject.toml`) and knip (frontend dev dependency, `npm run unused`), both in `scripts/check.sh`. Vulture's 42 first findings were all false positives: FastAPI routes, pytest fixtures and pydantic validators (ignored by decorator), graph state keys read as `state["..."]`, the per-agent settings read with `getattr`, and database columns sent by the API (listed in `backend/vulture_whitelist.py`, each group saying where it is used; ruff's B018 is off for that file only). Two test findings were real and fixed: the fake `sleep` ignores its argument (`_seconds`), and three tests that took the `with_key` fixture without reading it now use `@pytest.mark.usefixtures`. Knip found one unused export: `SpecChange` in `lib/api.ts` is only used in that file, so it is no longer exported. Nothing else was unused (no files, functions or dependencies to remove). Both checks were tested with planted unused code: vulture exit 3, knip exit 1. `scripts/check.sh` passes.
+**Context**: CONSTRUCTION - R15 (US-7.1)
+
+---
+## R15 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no issues.
+**Context**: CONSTRUCTION - R15 review

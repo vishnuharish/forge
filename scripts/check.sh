@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run every check Forge has: lint, formatting, types and tests, backend and frontend.
+# Run every check Forge has: lint, formatting, types, unused code and tests, backend and frontend.
 # Every check runs even when an earlier one fails, so one run shows everything to fix.
 # Exits non-zero if any check failed.
 #
@@ -33,11 +33,13 @@ fi
 run "backend lint (ruff)" backend uv run ruff check
 run "backend format (ruff)" backend uv run ruff format --check
 run "backend types (mypy)" backend uv run mypy
+run "backend unused code (vulture)" backend uv run vulture
 run "backend tests and coverage (pytest)" backend uv run pytest -q --cov
 # npm scripts, not npx: they use the project's own tools and never download a package
 # (on npm, `tsc` and `biome` are unrelated packages). Run `npm install` in frontend/ first.
 run "frontend lint and format (biome)" frontend npm run --silent check
 run "frontend types (tsc)" frontend npm run --silent typecheck
+run "frontend unused code (knip)" frontend npm run --silent unused
 run "frontend tests (vitest)" frontend npm test --silent
 
 echo

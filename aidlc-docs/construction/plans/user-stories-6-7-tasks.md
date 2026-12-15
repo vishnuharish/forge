@@ -38,7 +38,7 @@ Tooling first, so each later refactor is checked by it.
 - [x] **R12 Error handling**: review every broad `except` (8 found), and narrow it or comment why it is broad. (NFR-17)
 - [x] **R13 Run id**: one id per run, set in a context variable, in every log line and in the `run_started`/`done` events; shown in the timeline. (NFR-17)
 - [x] **R14 Frontend components**: split `CodeView.tsx` (file tree, editor, live editor, history) and `AgentTimeline.tsx` into smaller components. (NFR-16)
-- [ ] **R15 Unused code**: `vulture` (backend) and `knip` (frontend) added to the checks; remove the unused functions, exports and files they find. (NFR-16)
+- [x] **R15 Unused code**: `vulture` (backend) and `knip` (frontend) added to the checks; remove the unused functions, exports and files they find. (NFR-16)
 - [ ] **R16 Backend readability pass**: the modules no earlier task covers (`agents/common.py`, `live.py`, `graph.py`, router, planner, responder; `runtime/preview.py`, `builder.py`, `workspace.py`, `history.py`; `llm/providers.py`; `project_context.py`, `preferences.py`, `db.py`, `config.py`, `logging_setup.py`): short functions, clear names, comments that say why (`prompts/style.md` rules). (NFR-16, NFR-20)
 - [ ] **R17 Frontend and template readability pass**: `Project.tsx` (pull the human imitation toggle and the tab-following logic into hooks), `Settings.tsx`, `Home.tsx`, `ChatPanel`, `PreviewFrame`, `SpecView`, `Logo`, `api.ts`, `index.css`, config files; and the starter template every generated app begins from (`backend/templates/react-vite`), which also gets a Biome check; same rules. (NFR-16, NFR-20)
 - [ ] **R18 Tests readability pass**: every test file, backend and frontend: shared fakes and helpers (fake models, `run`, commit-log helpers) in one place with clear names; test names say the behaviour; long tests split. No test behaviour change. (NFR-16, NFR-20)
@@ -151,3 +151,4 @@ Ticked when its task has reviewed it for readability (short functions, clear nam
 - [ ] `frontend/src/pages/Settings.tsx` (R17)
 - [ ] `frontend/vite.config.ts` (R17)
 - [x] `scripts/check.sh` (R6)
+- [x] `backend/vulture_whitelist.py` (R15)
