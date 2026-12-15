@@ -19,42 +19,50 @@ from .reviewer import reviewer_node, should_fix
 from .router import router_node
 from .state import BuildState
 
+# A safety net against a routing loop. A full run (the whole pipeline plus every fix round)
+# takes about a dozen steps.
+RECURSION_LIMIT = 40
+
 
 def route_intent(state: BuildState) -> str:
+    """The node after the router; an unknown intent is treated as an edit."""
     return {"new_app": "planner", "edit": "architect", "question": "responder"}.get(
         state.get("intent", "edit"), "architect"
     )
 
 
 def build_graph():
-    g = StateGraph(BuildState)
-    g.add_node("router", router_node)
-    g.add_node("planner", planner_node)
-    g.add_node("architect", architect_node)
-    g.add_node("coder", coder_node)
-    g.add_node("reviewer", reviewer_node)
-    g.add_node("fixer", fixer_node)
-    g.add_node("responder", responder_node)
+    graph = StateGraph(BuildState)
+    graph.add_node("router", router_node)
+    graph.add_node("planner", planner_node)
+    graph.add_node("architect", architect_node)
+    graph.add_node("coder", coder_node)
+    graph.add_node("reviewer", reviewer_node)
+    graph.add_node("fixer", fixer_node)
+    graph.add_node("responder", responder_node)
 
-    g.add_edge(START, "router")
-    g.add_conditional_edges(
+    graph.add_edge(START, "router")
+    graph.add_conditional_edges(
         "router",
         route_intent,
         {"planner": "planner", "architect": "architect", "responder": "responder"},
     )
-    g.add_edge("planner", "architect")
-    g.add_edge("architect", "coder")
-    g.add_edge("coder", "reviewer")
-    g.add_conditional_edges("reviewer", should_fix, {"fixer": "fixer", "responder": "responder"})
-    g.add_edge("fixer", "reviewer")
-    g.add_edge("responder", END)
-    return g.compile()
+    graph.add_edge("planner", "architect")
+    graph.add_edge("architect", "coder")
+    graph.add_edge("coder", "reviewer")
+    graph.add_conditional_edges(
+        "reviewer", should_fix, {"fixer": "fixer", "responder": "responder"}
+    )
+    graph.add_edge("fixer", "reviewer")
+    graph.add_edge("responder", END)
+    return graph.compile()
 
 
 _graph = None
 
 
 def get_graph():
+    """The compiled graph, built on first use and shared by every run."""
     global _graph
     if _graph is None:
         _graph = build_graph()
@@ -83,7 +91,7 @@ async def run_build(
             "models": models or {},
             "human_imitation": human_imitation,
         },
-        "recursion_limit": 40,
+        "recursion_limit": RECURSION_LIMIT,
     }
     state: BuildState = {
         "project_id": project_id,

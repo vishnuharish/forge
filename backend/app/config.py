@@ -1,3 +1,5 @@
+"""Settings from backend/.env (and the environment), with defaults for a local setup."""
+
 from functools import lru_cache
 from pathlib import Path
 
@@ -42,15 +44,17 @@ class Settings(BaseSettings):
     build_timeout_seconds: int = 120
 
     def agent_default(self, agent: str) -> str:
+        """The agent's own model (ROUTER_MODEL…) or, when unset, DEFAULT_MODEL."""
         return getattr(self, f"{agent}_model", "") or self.default_model
 
 
 @lru_cache
 def get_settings() -> Settings:
-    s = Settings()
-    if not s.workspace_dir.is_absolute():
-        s.workspace_dir = (BACKEND_DIR / s.workspace_dir).resolve()
-    s.workspace_dir.mkdir(parents=True, exist_ok=True)
-    if not s.log_dir.is_absolute():
-        s.log_dir = (BACKEND_DIR / s.log_dir).resolve()
-    return s
+    """Read once. Relative folders in .env are relative to backend/, wherever Forge starts."""
+    settings = Settings()
+    if not settings.workspace_dir.is_absolute():
+        settings.workspace_dir = (BACKEND_DIR / settings.workspace_dir).resolve()
+    settings.workspace_dir.mkdir(parents=True, exist_ok=True)
+    if not settings.log_dir.is_absolute():
+        settings.log_dir = (BACKEND_DIR / settings.log_dir).resolve()
+    return settings

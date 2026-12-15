@@ -34,10 +34,21 @@ def test_path_traversal_rejected(ws, bad):
         ws.write(bad, "x")
 
 
-def test_protected_files(ws):
+@pytest.mark.parametrize(
+    "path",
+    [
+        "package.json",
+        "package.json ",
+        " package.json",
+        "./package.json",
+        "x\\..\\package-lock.json",
+    ],
+)
+def test_protected_files(ws, path):
+    before = ws.read("package.json")
     with pytest.raises(WorkspaceError):
-        ws.write("package.json", "{}")
-    ws.write("package.json", ws.read("package.json"), allow_protected=True)
+        ws.write(path, "{}")
+    assert ws.read("package.json") == before
 
 
 def test_write_read_nested(ws):

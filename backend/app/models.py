@@ -1,3 +1,5 @@
+"""Database tables."""
+
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -10,6 +12,7 @@ def _now() -> datetime:
 
 
 def _id() -> str:
+    """A short project id; it is also the project's folder name."""
     return uuid4().hex[:12]
 
 
@@ -32,6 +35,8 @@ class Message(SQLModel, table=True):
 
 
 class SettingKV(SQLModel, table=True):
+    """A setting saved from the Settings page (db.load_runtime_settings)."""
+
     key: str = Field(primary_key=True)
     value: str
 

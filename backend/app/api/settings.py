@@ -1,3 +1,5 @@
+"""Settings API: the models each agent uses, the local server URLs, and model checks."""
+
 import logging
 
 from fastapi import APIRouter, HTTPException

@@ -1,9 +1,13 @@
+"""The state the agents pass along the graph: each node returns the keys it changes."""
+
 from typing import Literal, TypedDict
 
 Intent = Literal["new_app", "edit", "question"]
 
 
 class PlannedFile(TypedDict):
+    """One file of the Architect's plan."""
+
     path: str
     purpose: str
     depends_on: list[str]

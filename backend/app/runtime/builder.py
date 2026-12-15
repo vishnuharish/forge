@@ -10,6 +10,8 @@ from .workspace import Workspace, WorkspaceError
 
 @dataclass
 class BuildError:
+    """One error from tsc or Vite; `file` is "" when the output names none."""
+
     file: str
     line: int
     message: str
@@ -33,6 +35,7 @@ MAX_MESSAGE_CHARS = 1200
 
 
 async def _run(cmd: list[str], cwd, timeout: int) -> tuple[int, str]:
+    """Exit code and combined output; a command that takes too long is killed and fails."""
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         cwd=str(cwd),
@@ -48,6 +51,7 @@ async def _run(cmd: list[str], cwd, timeout: int) -> tuple[int, str]:
 
 
 def parse_tsc(output: str) -> list[BuildError]:
+    """The errors in tsc's output, each with the indented lines that explain it."""
     errors: list[BuildError] = []
     for raw in output.splitlines():
         m = _TSC_RE.match(raw.strip())
@@ -55,19 +59,19 @@ def parse_tsc(output: str) -> list[BuildError]:
             errors.append(
                 BuildError(m["file"].strip(), int(m["line"]), m["msg"].strip(), int(m["col"]))
             )
-        elif (
-            errors
-            and raw[:1] in (" ", "\t")
-            and raw.strip()
-            and len(errors[-1].message) < MAX_MESSAGE_CHARS
-        ):
-            # tsc explains an error on indented lines below it; they often name the real cause
-            # ("Property 'password' is missing in type …").
+        elif errors and _explains_last_error(raw, errors[-1]):
             errors[-1].message += "\n" + raw.strip()
     return errors
 
 
+def _explains_last_error(raw: str, last: BuildError) -> bool:
+    """tsc explains an error on indented lines below it; they often name the real cause
+    ("Property 'password' is missing in type …"). Kept up to MAX_MESSAGE_CHARS."""
+    return raw[:1] in (" ", "\t") and bool(raw.strip()) and len(last.message) < MAX_MESSAGE_CHARS
+
+
 def parse_vite(output: str) -> list[BuildError]:
+    """Vite stops at the first error: one BuildError, with the file and line when it names them."""
     if "error" not in output.lower():
         return []
     m = _VITE_RE.search(output)
@@ -98,11 +102,13 @@ async def check_project(ws: Workspace) -> list[BuildError]:
 
 
 def is_syntax_error(error: dict | BuildError) -> bool:
+    """True for TS1xxx and TS17xxx errors (see _SYNTAX_CODE_RE)."""
     message = error["message"] if isinstance(error, dict) else error.message
     return bool(_SYNTAX_CODE_RE.search(message.split("\n")[0]))
 
 
 def error_code(error: dict | BuildError) -> str:
+    """The error's TS code ("TS2304"), or "" for errors without one (Vite's)."""
     message = error["message"] if isinstance(error, dict) else error.message
     m = _CODE_RE.search(message)
     return m.group(0) if m else ""
@@ -144,12 +150,7 @@ def format_errors(
     framed = 0
     for path in files_by_priority(errors[:limit]) + ([""] if "" in by_file else []):
         errs = sorted(by_file[path], key=lambda e: (not is_syntax_error(e), e.get("line") or 0))
-        lines: list[str] | None = None
-        if path:
-            try:
-                lines = ws.read(path).removesuffix("\n").split("\n")
-            except (OSError, WorkspaceError):
-                lines = None
+        lines = _file_lines(ws, path)
         out.append(f"### {path or '(no file reported)'}")
         if any(is_syntax_error(e) for e in errs):
             out.append(
@@ -159,11 +160,27 @@ def format_errors(
             )
         for e in errs:
             line, col = e.get("line") or 0, e.get("column") or 0
-            where = (f"line {line}" + (f", column {col}" if col else "")) if line else "build"
-            message = str(e.get("message", "")).replace("\n", "\n  ")
-            out.append(f"- {where}: {message}")
+            out.append(_error_line(e))
             if lines and 0 < line <= len(lines) and framed < frames:
                 out.append(_code_frame(lines, line, col, context))
                 framed += 1
         out.append("")
     return "\n".join(out).rstrip()
+
+
+def _file_lines(ws: Workspace, path: str) -> list[str] | None:
+    """The file's lines for code frames; None when there is no file or it cannot be read."""
+    if not path:
+        return None
+    try:
+        return ws.read(path).removesuffix("\n").split("\n")
+    except (OSError, WorkspaceError):
+        return None
+
+
+def _error_line(error: dict) -> str:
+    """'- line 12, column 5: <message>', the message's own lines indented under it."""
+    line, col = error.get("line") or 0, error.get("column") or 0
+    where = (f"line {line}" + (f", column {col}" if col else "")) if line else "build"
+    message = str(error.get("message", "")).replace("\n", "\n  ")
+    return f"- {where}: {message}"

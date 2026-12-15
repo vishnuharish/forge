@@ -93,6 +93,7 @@ def record_run(project_id: str, request: str, state: Mapping[str, Any]) -> None:
 
 
 def delete(session: Session, project_id: str) -> None:
+    """Remove the project's context as part of deleting the project (caller commits)."""
     row = session.get(ProjectSpec, project_id)
     if row:
         session.delete(row)

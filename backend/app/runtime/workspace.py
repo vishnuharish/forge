@@ -25,17 +25,19 @@ TEXT_SUFFIXES = {
 
 
 class WorkspaceError(ValueError):
-    pass
+    """A path or project id that is not allowed, or a protected file."""
 
 
 class Workspace:
+    """One project's folder. Every path from an agent or the API goes through `resolve`, so
+    nothing outside the folder (or inside node_modules, .git…) can be read or written."""
+
     def __init__(self, project_id: str, root: Path | None = None):
         if not project_id or not project_id.replace("-", "").replace("_", "").isalnum():
             raise WorkspaceError(f"invalid project id: {project_id!r}")
         base = root or get_settings().workspace_dir
         self.root = (base / project_id).resolve()
 
-    # ---------- lifecycle ----------
     def exists(self) -> bool:
         return self.root.is_dir()
 
@@ -49,7 +51,6 @@ class Workspace:
         if self.root.exists():
             shutil.rmtree(self.root)
 
-    # ---------- path safety ----------
     def resolve(self, rel_path: str) -> Path:
         """Map a project-relative path to an absolute one, refusing escapes."""
         if not rel_path or "\x00" in rel_path:
@@ -64,7 +65,6 @@ class Workspace:
             raise WorkspaceError(f"path escapes workspace: {rel_path}")
         return full
 
-    # ---------- file ops ----------
     def exists_file(self, rel_path: str) -> bool:
         try:
             return self.resolve(rel_path).is_file()
@@ -74,10 +74,13 @@ class Workspace:
     def read(self, rel_path: str) -> str:
         return self.resolve(rel_path).read_text(encoding="utf-8")
 
-    def write(self, rel_path: str, content: str, *, allow_protected: bool = False) -> None:
-        if not allow_protected and PurePosixPath(rel_path).name in PROTECTED_FILES:
-            raise WorkspaceError(f"{rel_path} is protected")
+    def write(self, rel_path: str, content: str) -> None:
+        """Write a file, creating its folders. package.json and its lock file only change
+        through npm, so they are refused here. Checked on the resolved path, so a variant
+        such as "package.json " or "./package.json" is refused too."""
         full = self.resolve(rel_path)
+        if full.name in PROTECTED_FILES:
+            raise WorkspaceError(f"{rel_path} is protected")
         full.parent.mkdir(parents=True, exist_ok=True)
         full.write_text(content, encoding="utf-8")
 
@@ -87,6 +90,7 @@ class Workspace:
             full.unlink()
 
     def list_files(self) -> list[str]:
+        """Every text file of the project, sorted, without dependencies and build output."""
         out: list[str] = []
         if not self.root.exists():
             return out

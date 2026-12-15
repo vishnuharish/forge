@@ -17,13 +17,17 @@ from .common import Emit, human_imitation
 
 
 class LiveStreamer:
+    """Called with the response so far on every flush; sends the file being written (or the
+    original with the edits so far) to the editor, once per change."""
+
     def __init__(self, ws: Workspace, emit: Emit, agent: str):
         self.ws, self.emit, self.agent = ws, emit, agent
         self.current: str | None = None
-        self.bases: dict[str, str] = {}
+        self.bases: dict[str, str] = {}  # path -> the file before this response changed it
         self.last_sent = ""
 
     def base(self, path: str) -> str:
+        """The file as it was when the agent started on it ("" for a new file)."""
         if path not in self.bases:
             try:
                 self.bases[path] = self.ws.read(path)

@@ -30,7 +30,9 @@ llm_io_log = logging.getLogger("forge.llm_io")
 _POLL_RE = re.compile(r'"GET /api/projects/[^/ ]+/(preview|files|file\?)[^"]*" 200')
 
 
-class _ProjectFilter(logging.Filter):
+class _RunFilter(logging.Filter):
+    """Adds the current run's project and run id to each record, for FORMAT."""
+
     def filter(self, record: logging.LogRecord) -> bool:
         record.project = current_project.get()
         record.run = current_run.get()
@@ -38,25 +40,29 @@ class _ProjectFilter(logging.Filter):
 
 
 class _DropPolling(logging.Filter):
+    """Leaves out the access-log lines of the UI's polling requests (see _POLL_RE)."""
+
     def filter(self, record: logging.LogRecord) -> bool:
         return not _POLL_RE.search(record.getMessage())
 
 
 def _file_handler(path, level: int) -> RotatingFileHandler:
+    """A log file that rolls over at MAX_BYTES, keeping BACKUPS old files."""
     h = RotatingFileHandler(path, maxBytes=MAX_BYTES, backupCount=BACKUPS, encoding="utf-8")
     h.setLevel(level)
     h.setFormatter(logging.Formatter(FORMAT))
-    h.addFilter(_ProjectFilter())
+    h.addFilter(_RunFilter())
     return h
 
 
 def setup_logging(s: Settings) -> None:
+    """Console and forge.log for everything; llm_io.log only when LOG_LLM_IO is on."""
     level = getattr(logging, s.log_level.upper(), logging.INFO)
     s.log_dir.mkdir(parents=True, exist_ok=True)
 
     console = logging.StreamHandler()
     console.setFormatter(logging.Formatter(FORMAT))
-    console.addFilter(_ProjectFilter())
+    console.addFilter(_RunFilter())
 
     root = logging.getLogger()
     root.handlers.clear()

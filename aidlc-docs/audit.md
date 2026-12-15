@@ -531,3 +531,16 @@ Tests were added for each.
 **Timestamp**: 2026-12-15T00:00:00Z
 **AI Response**: The code-review subagent found no issues.
 **Context**: CONSTRUCTION - R15 review
+
+---
+## R16 Backend readability pass
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Went through the 25 backend files no earlier task covered (the five empty `__init__.py` files needed nothing). Long functions split: `run_llm` (`_warn_if_prompt_too_long`, `_chunk_text`, one `label` instead of `agent` + `where` in every log call: the log lines read the same), `router_node` (`_classify`), `responder_node` (`_answer_question`, `_report_build`), `PreviewManager.start` (`_launch_vite`), `parse_tsc` (`_explains_last_error`), `format_errors` (`_file_lines`, `_error_line`), `log_entries` (`_parse_log`), `file_commit_message` (`_file_kind` instead of a four-level conditional expression), `get_chat_model` (`_ollama`, `_openai_compatible`, `_anthropic`). Names: `_conf` → `_configurable`, `_ProjectFilter` → `_RunFilter` (it adds the run id too), one-letter `s`/`d`/`g`/`pid` spelled out, the graph's recursion limit is a named constant with its reason. Banner comments removed (`workspace.py`, `db.py`); docstrings added where the why was missing (module docstrings for `state`, `db`, `config`, `main`, `models`, the settings API). Dead code removed: `Workspace.write(allow_protected=...)` was only ever passed by a test, so the parameter and that test line are gone. `scripts/check.sh` passes, 209 tests, 93% coverage.
+**Context**: CONSTRUCTION - R16 (US-7.1)
+
+---
+## R16 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 1 issue, older than this task, fixed here: `Workspace.write` checked the protected names (`package.json`, `package-lock.json`) on the raw path, but `resolve` strips spaces and turns backslashes into slashes afterwards, so "package.json " or " package.json" got past the check and overwrote the real package.json (from an agent's file tag or the file API). The check now runs on the resolved path. `test_protected_files` covers five variants and checks the file is unchanged; two of them fail on the old code. `scripts/check.sh` passes, 213 tests.
+**Context**: CONSTRUCTION - R16 review

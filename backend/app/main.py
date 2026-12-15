@@ -1,3 +1,5 @@
+"""The FastAPI app: the API routers, CORS for the Vite dev server, startup and shutdown."""
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -14,6 +16,7 @@ setup_logging(get_settings())
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    """Create the tables on startup; stop every preview server on shutdown."""
     init_db()
     yield
     await preview_manager.stop_all()

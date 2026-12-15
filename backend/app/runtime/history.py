@@ -10,8 +10,12 @@ log = logging.getLogger(__name__)
 AUTHOR = ["-c", "user.name=Forge Agent", "-c", "user.email=agent@forge.local"]
 GITIGNORE = "node_modules/\ndist/\n.vite/\n"
 
+# One lock per project folder: parallel coders would otherwise fight over .git/index.lock.
+_locks: dict[str, asyncio.Lock] = {}
+
 
 async def _git(ws: Workspace, *args: str) -> tuple[int, str]:
+    """Run git in the project folder: exit code and combined output (127 without git)."""
     try:
         proc = await asyncio.create_subprocess_exec(
             "git",
@@ -37,6 +41,7 @@ async def _git(ws: Workspace, *args: str) -> tuple[int, str]:
 
 
 async def init_repo(ws: Workspace) -> None:
+    """A new project's repository, with the template as its first commit."""
     (ws.root / ".gitignore").write_text(GITIGNORE)
     code, out = await _git(ws, "init", "-q", "-b", "main")
     if code != 0:
@@ -45,14 +50,9 @@ async def init_repo(ws: Workspace) -> None:
     await commit(ws, "Initial commit from template", paths=None)
 
 
-_locks: dict[str, asyncio.Lock] = {}
-
-
 async def commit(ws: Workspace, message: str, paths: list[str] | None = None) -> bool:
-    """Stage `paths` (or everything) and commit. No-op when nothing changed.
-
-    Serialised per project: parallel coders would otherwise fight over .git/index.lock.
-    """
+    """Stage `paths` (or everything) and commit, one commit at a time per project.
+    No-op when nothing changed."""
     if not (ws.root / ".git").is_dir():
         return False
     async with _locks.setdefault(str(ws.root), asyncio.Lock()):
@@ -73,13 +73,17 @@ async def _commit_unlocked(ws: Workspace, message: str, paths: list[str] | None)
 
 
 async def log_entries(ws: Workspace, limit: int = 50) -> list[dict]:
+    """The latest commits, newest first, with the files each one changed."""
     if not (ws.root / ".git").is_dir():
         return []
+    # Fields split by \x1f (unit separator), which never appears in a commit subject.
     code, out = await _git(
         ws, "log", f"-{limit}", "--pretty=format:%h%x1f%an%x1f%aI%x1f%s", "--name-only"
     )
-    if code != 0:
-        return []
+    return _parse_log(out) if code == 0 else []
+
+
+def _parse_log(out: str) -> list[dict]:
     entries = []
     for chunk in out.strip().split("\n\n"):
         lines = chunk.strip().split("\n")
@@ -108,17 +112,20 @@ def request_commit_message(prefix: str, request: str) -> str:
 def file_commit_message(path: str, purpose: str, is_new: bool) -> str:
     """'Add TodoList component' / 'Update App: purple header' — like a developer would write."""
     name = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    kind = (
-        "component"
-        if path.endswith(".tsx") and name[:1].isupper()
-        else "hook"
-        if name.startswith("use")
-        else "styles"
-        if path.endswith(".css")
-        else ""
-    )
+    kind = _file_kind(path, name)
     subject = f"{'Add' if is_new else 'Update'} {name}{' ' + kind if kind else ''}"
     purpose = purpose.strip().rstrip(".")
     if purpose and not is_new:
         subject += f": {purpose[:1].lower()}{purpose[1:]}"
     return subject[:72]
+
+
+def _file_kind(path: str, name: str) -> str:
+    """What a developer would call the file in a commit subject; "" when nothing fits."""
+    if path.endswith(".tsx") and name[:1].isupper():
+        return "component"
+    if name.startswith("use"):
+        return "hook"
+    if path.endswith(".css"):
+        return "styles"
+    return ""
