@@ -437,3 +437,17 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R8 review
 
 ---
+
+## R9 Agents cleanup
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `coder.py`: `coder_node` (≈170 lines with nested closures) became short parts: `request_brief` (what the run is for), `file_prompt` (one file's prompt), `remove_unused_files`, and a `_CoderRun` class holding the run's shared state with `generate`, `write_file`, `_new_content` (diff or full file), `_save` (write, event, per-file commit) and `commit_leftovers`. `architect.py`: `architect_node` (≈110 lines) split into `_request_context`, `_valid_files` and `parse_plan`; `_ensure_app` lost an unused argument. Behaviour unchanged (the empty-edit condition was rewritten into its equivalent form). New `test_architect.py` (7 tests) for `parse_plan`. `scripts/check.sh` passes, 197 tests.
+**Context**: CONSTRUCTION - R9 (US-7.1)
+
+---
+## R9 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no issues.
+**Context**: CONSTRUCTION - R9 review
+
+---

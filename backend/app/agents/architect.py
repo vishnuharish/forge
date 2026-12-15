@@ -61,7 +61,8 @@ def order_files(files: list[PlannedFile]) -> list[list[PlannedFile]]:
     return levels
 
 
-def _ensure_app(plan: Plan, intent: str, ws: Workspace) -> None:
+def _ensure_app(plan: Plan, intent: str) -> None:
+    """A new app always gets an App.tsx, the component main.tsx renders."""
     paths = {f.path for f in plan.files}
     if intent == "new_app" and "src/App.tsx" not in paths:
         plan.files.append(
@@ -73,6 +74,60 @@ def _ensure_app(plan: Plan, intent: str, ws: Workspace) -> None:
         )
 
 
+def _request_context(state: BuildState, ws: Workspace, intent: str) -> tuple[str, str]:
+    """The rules for this kind of request, and what the Architect is shown."""
+    if intent == "new_app":
+        mode_rules = "This is a NEW app: replace the starter template. Plan every file needed."
+        context = (
+            f"Product spec:\n\n{state.get('spec', '')}\n\nUser request: {state['user_message']}"
+        )
+        return mode_rules, context
+    mode_rules = (
+        "This is an EDIT of the existing app: change as few files as possible. "
+        "`depends_on` may reference existing files. If no file needs to change "
+        "(for example the user only asks to rebuild or re-check the app), return "
+        "an empty `files` list."
+    )
+    app_context = state.get("project_context") or ""
+    context = (
+        (f"{app_context}\n\n" if app_context else "")
+        + f"Current project files:\n\n{ws.snapshot(max_chars=40_000)}\n\n"
+        f"User request: {state['user_message']}"
+    )
+    return mode_rules, context
+
+
+def _valid_files(items: list) -> list[PlanFile]:
+    """The planned files that are valid. Invalid entries (e.g. package.json) are dropped
+    instead of failing the whole plan."""
+    valid = []
+    for item in items:
+        try:
+            f = PlanFile.model_validate(item)
+        except ValidationError:
+            continue
+        if f.path not in FORBIDDEN:
+            valid.append(f)
+    return valid
+
+
+def parse_plan(text: str, intent: str) -> Plan:
+    """The plan in the model's output. Raises ValueError (or a parsing error) when it has none."""
+    raw = extract_json(text)
+    if isinstance(raw, list):  # model returned just the files array
+        raw = {"files": raw}
+    valid = _valid_files(raw.get("files", []))
+    if not valid and (intent == "new_app" or raw.get("files")):
+        raise ValueError("plan contains no valid files under src/")
+    if not valid:
+        # An edit that needs no code changes ("try building it again"):
+        # skip the Coder's work and go straight to the build check.
+        log.info("architect: no files to change; going straight to the build check")
+    return Plan(
+        files=valid, delete=raw.get("delete") or [], dependencies=raw.get("dependencies") or []
+    )
+
+
 async def architect_node(state: BuildState, config: RunnableConfig) -> dict:
     emit = get_emit(config)
     await emit(
@@ -80,26 +135,7 @@ async def architect_node(state: BuildState, config: RunnableConfig) -> dict:
     )
     ws = Workspace(state["project_id"])
     intent = state.get("intent", "new_app")
-
-    if intent == "new_app":
-        mode_rules = "This is a NEW app: replace the starter template. Plan every file needed."
-        context = (
-            f"Product spec:\n\n{state.get('spec', '')}\n\nUser request: {state['user_message']}"
-        )
-    else:
-        mode_rules = (
-            "This is an EDIT of the existing app: change as few files as possible. "
-            "`depends_on` may reference existing files. If no file needs to change "
-            "(for example the user only asks to rebuild or re-check the app), return "
-            "an empty `files` list."
-        )
-        app_context = state.get("project_context") or ""
-        context = (
-            (f"{app_context}\n\n" if app_context else "")
-            + f"Current project files:\n\n{ws.snapshot(max_chars=40_000)}\n\n"
-            f"User request: {state['user_message']}"
-        )
-
+    mode_rules, context = _request_context(state, ws, intent)
     msgs = [
         system(load_prompt("architect").format(mode_rules=mode_rules)),
         *history_messages(state.get("history", []), 4),
@@ -109,44 +145,16 @@ async def architect_node(state: BuildState, config: RunnableConfig) -> dict:
 
     plan: Plan | None = None
     last_error = ""
-    for _attempt in range(2):
+    for attempt in range(2):
         text = await run_llm(llm, msgs, emit, "architect")
         try:
-            raw = extract_json(text)
-            if isinstance(raw, list):  # model returned just the files array
-                raw = {"files": raw}
-            # Drop individual invalid entries (e.g. package.json) instead of failing the plan.
-            valid = []
-            for item in raw.get("files", []):
-                try:
-                    f = PlanFile.model_validate(item)
-                except ValidationError:
-                    continue
-                if f.path not in FORBIDDEN:
-                    valid.append(f)
-            if not valid and intent != "new_app" and not raw.get("files"):
-                # An edit that needs no code changes ("try building it again"):
-                # skip the Coder's work and go straight to the build check.
-                log.info("architect: no files to change; going straight to the build check")
-                plan = Plan(
-                    files=[],
-                    delete=raw.get("delete") or [],
-                    dependencies=raw.get("dependencies") or [],
-                )
-                break
-            if not valid:
-                raise ValueError("plan contains no valid files under src/")
-            plan = Plan(
-                files=valid,
-                delete=raw.get("delete") or [],
-                dependencies=raw.get("dependencies") or [],
-            )
+            plan = parse_plan(text, intent)
             break
         except (ValueError, ValidationError, AttributeError, TypeError) as e:
             last_error = str(e)[:800]
             log.warning(
                 "architect: invalid plan (attempt %d): %s | output starts: %r",
-                _attempt + 1,
+                attempt + 1,
                 last_error,
                 text[:300],
             )
@@ -158,13 +166,12 @@ async def architect_node(state: BuildState, config: RunnableConfig) -> dict:
             ]
     if plan is None:
         log.error("architect: no valid plan after retries")
-        if intent == "new_app":
-            # Last resort: a single-file app is better than nothing.
-            plan = Plan(files=[PlanFile(path="src/App.tsx", purpose="The whole app in one file")])
-        else:
+        if intent != "new_app":
             raise RuntimeError(f"Architect could not produce a valid plan: {last_error}")
+        # Last resort: a single-file app is better than nothing.
+        plan = Plan(files=[PlanFile(path="src/App.tsx", purpose="The whole app in one file")])
 
-    _ensure_app(plan, intent, ws)
+    _ensure_app(plan, intent)
     file_plan: list[PlannedFile] = [
         {"path": f.path, "purpose": f.purpose, "depends_on": f.depends_on} for f in plan.files
     ]

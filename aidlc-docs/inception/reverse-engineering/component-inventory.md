@@ -46,6 +46,7 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 | `test_run_mode.py` | 6 | Run mode read at start, sent in events |
 | `test_builder.py` | 4 | tsc/vite error parsing |
 | `test_providers.py` | 11 | Model specs, provider settings, model lists with servers up and down |
+| `test_architect.py` | 7 | Reading the Architect's plan: lists, dropped files, empty edits, rejects |
 | `test_api_settings.py` | 7 | Settings API: defaults, saving, bad specs, model list and test |
 | `test_api_projects.py` | 12 | Project API: create, list, open, files, hand edits, history, spec, preview, delete |
 | `test_chat_ws.py` | 7 | Chat WebSocket: run, empty message, busy, stop, failure, reconnect |
@@ -58,4 +59,4 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 ## Totals
 - Backend source files: ~30 Python modules, 8 prompts
 - Frontend source files: 14 TS/TSX
-- Tests: 190 backend test cases, 92% line coverage (61 at baseline, +51 in `import-contracts`, +78 in US-6.1 and US-7.1 so far) and 25 frontend (Vitest, since US-7.1 R5)
+- Tests: 197 backend test cases, 92% line coverage (61 at baseline, +51 in `import-contracts`, +85 in US-6.1 and US-7.1 so far) and 25 frontend (Vitest, since US-7.1 R5)
