@@ -61,12 +61,17 @@
 | `components/timeline/` | `steps.ts` (events → one step per agent, run id), `StepRow.tsx` (a step: files, build errors, notes) |
 | `components/CodeView.tsx` | Code tab layout: tree and history left, editor or live editor right |
 | `components/code/` | `FileTree`, `FileEditor` (+ `useOpenFile`: load, dirty, save with the on-disk check), `LiveEditor` (typing), `HistoryPanel`, `fileTree.ts`, `languages.ts` |
-| `components/PreviewFrame.tsx` | Preview iframe, desktop/mobile, status polling |
+| `components/PreviewFrame.tsx` | Preview iframe, desktop/mobile; a placeholder while it starts or after it failed |
+| `components/project/` | `HumanImitationToggle`, `TabButton` and `IconButton` for the project page header |
+| `components/settings/AgentModelCard.tsx` | One agent's provider, model and test button on the Settings page |
 | `components/SpecView.tsx` | Stored spec and change list |
 | `lib/api.ts` | Typed REST client + `AgentEvent` union |
 | `lib/useChat.ts` | WebSocket connection and reconnect; hands each event to `chatEvents` |
 | `lib/chatEvents.ts` | Pure functions: how each server event changes the chat state and the workspace store |
 | `lib/store.ts` | Zustand workspace store (live file, file and preview versions, selected file) |
+| `lib/useHumanImitation.ts` | The project's saved toggle: load, save, only the latest save counts |
+| `lib/useFollowAgents.ts` | The project page's tab: follow the typing to the code tab, back to the preview after the run |
+| `lib/useInitialPrompt.ts`, `lib/usePreview.ts` | The first prompt from Home (read once); preview status polling |
 | `lib/useTypewriter.ts` | Typing animation toward target content |
 
 ## Design Patterns

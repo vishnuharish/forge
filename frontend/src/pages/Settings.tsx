@@ -1,30 +1,9 @@
-import { ArrowLeft, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Logo from "../components/Logo";
+import AgentModelCard, { type TestResult } from "../components/settings/AgentModelCard";
 import { api, type ModelsData } from "../lib/api";
-
-const PROVIDERS = [
-  { id: "ollama", label: "Ollama (local)" },
-  { id: "openai_compatible", label: "OpenAI-compatible (LM Studio, vLLM, llama.cpp)" },
-  { id: "anthropic", label: "Anthropic Claude (cloud)" },
-] as const;
-
-const AGENT_INFO: Record<string, string> = {
-  router: "Classifies each message (new app / edit / question). A small, fast model is fine.",
-  planner: "Writes the product spec for new apps.",
-  architect: "Plans which files to create or change. Needs reliable JSON output.",
-  coder: "Writes every file. Use your strongest coding model here.",
-  fixer: "Repairs type-check and build errors.",
-  responder: "Writes the chat reply and answers questions.",
-};
-
-function split(spec: string): [string, string] {
-  const i = spec.indexOf(":");
-  return i === -1 ? ["ollama", spec] : [spec.slice(0, i), spec.slice(i + 1)];
-}
-
-type TestResult = { state: "loading" } | { state: "ok"; text: string } | { state: "error"; text: string };
 
 export default function SettingsPage() {
   const [agents, setAgents] = useState<string[]>([]);
@@ -130,75 +109,18 @@ export default function SettingsPage() {
         </section>
 
         <section className="space-y-4">
-          {agents.map((agent) => {
-            const key = `model.${agent}`;
-            const [provider, model] = split(values[key] ?? "");
-            const options = models?.[provider as keyof Omit<ModelsData, "errors">] ?? [];
-            const t = tests[agent];
-            return (
-              <div key={agent} className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-                <div className="flex items-baseline justify-between">
-                  <h3 className="font-medium capitalize">{agent}</h3>
-                  <button
-                    type="button"
-                    onClick={() => applyToAll(values[key])}
-                    className="text-xs text-zinc-500 hover:text-zinc-200"
-                  >
-                    Use for all agents
-                  </button>
-                </div>
-                <p className="mb-3 text-xs text-zinc-500">{AGENT_INFO[agent]}</p>
-                <div className="flex flex-wrap gap-2">
-                  <select
-                    aria-label={`${agent} provider`}
-                    value={provider}
-                    onChange={(e) => set(key, `${e.target.value}:${model}`)}
-                    className="rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-sm"
-                  >
-                    {PROVIDERS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    aria-label={`${agent} model`}
-                    list={`models-${agent}`}
-                    value={model}
-                    onChange={(e) => set(key, `${provider}:${e.target.value}`)}
-                    placeholder={provider === "anthropic" ? "claude-sonnet-5-5" : "qwen2.5-coder:14b"}
-                    className="min-w-60 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 font-mono text-sm"
-                  />
-                  <datalist id={`models-${agent}`}>
-                    {options.map((m) => (
-                      <option key={m} value={m} />
-                    ))}
-                  </datalist>
-                  <button
-                    type="button"
-                    onClick={() => test(agent)}
-                    className="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800"
-                  >
-                    Test
-                  </button>
-                </div>
-                {t && (
-                  <p
-                    className={`mt-2 flex items-center gap-1.5 text-xs ${t.state === "error" ? "text-red-400" : "text-zinc-400"}`}
-                  >
-                    {t.state === "loading" ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : t.state === "ok" ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                    ) : (
-                      <XCircle className="h-3.5 w-3.5" />
-                    )}
-                    {t.state === "loading" ? "Testing (uses saved server URLs)…" : t.text}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+          {agents.map((agent) => (
+            <AgentModelCard
+              key={agent}
+              agent={agent}
+              spec={values[`model.${agent}`] ?? ""}
+              models={models}
+              test={tests[agent]}
+              onChange={(spec) => set(`model.${agent}`, spec)}
+              onUseForAll={() => applyToAll(values[`model.${agent}`])}
+              onTest={() => test(agent)}
+            />
+          ))}
         </section>
 
         <div className="flex items-center gap-3">

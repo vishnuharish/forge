@@ -544,3 +544,16 @@ Tests were added for each.
 **Timestamp**: 2026-12-15T00:00:00Z
 **AI Response**: The code-review subagent found 1 issue, older than this task, fixed here: `Workspace.write` checked the protected names (`package.json`, `package-lock.json`) on the raw path, but `resolve` strips spaces and turns backslashes into slashes afterwards, so "package.json " or " package.json" got past the check and overwrote the real package.json (from an agent's file tag or the file API). The check now runs on the resolved path. `test_protected_files` covers five variants and checks the file is unchanged; two of them fail on the old code. `scripts/check.sh` passes, 213 tests.
 **Context**: CONSTRUCTION - R16 review
+
+---
+## R17 Frontend and template readability pass
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `Project.tsx` (234 → 103 lines): the human imitation setting moved to `lib/useHumanImitation.ts`, the tab-following logic to `lib/useFollowAgents.ts`, the first-prompt capture to `lib/useInitialPrompt.ts`, the toggle to `components/project/HumanImitationToggle.tsx` and the header buttons to `components/project/buttons.tsx`; the hooks hold the same effects as before. `Settings.tsx` (248 → 170): the per-agent card is `components/settings/AgentModelCard.tsx` (with `TestStatus` and `splitSpec`). `Home.tsx`: `ProjectCard` and `localTime` (why a zone is added to SQLite timestamps). `PreviewFrame.tsx`: `usePreview` moved to `lib/usePreview.ts`; the waiting/failed screen is `PreviewPlaceholder`. `ChatPanel.tsx`: the input is `MessageBox`. `useTypewriter.ts`: `sL`/`tL`/`k`/`l`/`p`/`s` spelled out (`shownLines`, `targetEnd`, `prefix`…), the existing `typeStep` tests unchanged and passing. `api.ts`: `req` → `request`, with a docstring. `vite.config.ts`: what FORGE_BACKEND is. `Logo`, `SpecView`, `store.ts`, `main.tsx`, `index.css`, `index.html` needed nothing. Template: a Biome check (`npm run check:template`, in `scripts/check.sh` and its `--fix`) with its config in `backend/templates/biome.json`, outside the template so generated apps don't get it; it found the template's `main.tsx` non-null assertion (now a null check, as in Forge's own) and unsorted imports in its `vite.config.ts`. No component tests: Vitest runs without a DOM; the moved hooks are covered by the manual checks in R19. `scripts/check.sh` (10 checks) and `npm run build` pass.
+**Context**: CONSTRUCTION - R17 (US-7.1)
+
+---
+## R17 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no issues.
+**Context**: CONSTRUCTION - R17 review

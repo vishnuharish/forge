@@ -28,6 +28,7 @@ if [[ "${1:-}" == "--fix" ]]; then
   (cd "$root/backend" && uv run ruff check --fix --quiet)
   (cd "$root/backend" && uv run ruff format --quiet)
   (cd "$root/frontend" && npm run --silent fix >/dev/null)
+  (cd "$root/backend/templates" && "$root/frontend/node_modules/.bin/biome" check --write >/dev/null)
 fi
 
 run "backend lint (ruff)" backend uv run ruff check
@@ -38,6 +39,7 @@ run "backend tests and coverage (pytest)" backend uv run pytest -q --cov
 # npm scripts, not npx: they use the project's own tools and never download a package
 # (on npm, `tsc` and `biome` are unrelated packages). Run `npm install` in frontend/ first.
 run "frontend lint and format (biome)" frontend npm run --silent check
+run "app template lint and format (biome)" frontend npm run --silent check:template
 run "frontend types (tsc)" frontend npm run --silent typecheck
 run "frontend unused code (knip)" frontend npm run --silent unused
 run "frontend tests (vitest)" frontend npm test --silent
