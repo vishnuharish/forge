@@ -392,3 +392,20 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R6 review
 
 ---
+
+## R6b Backend tests for the gaps
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: 49 new backend tests (141 → 190), coverage 81% → 92%: `test_api_settings.py` (7), `test_api_projects.py` (12, with a fake preview manager), `test_chat_ws.py` (7, a fake build over a real WebSocket: run, busy, stop, failure, reconnect), `test_preview.py` (10, fake npm and a tiny server in Vite's place), `test_app_setup.py` (4, logging and startup), and 9 more in `test_providers.py`. Found and fixed a test isolation bug: the database engine was cached for the whole session, so every test shared the first test's database; `conftest.py` now resets it per test. Tests that read defaults compare with the settings instead of hard-coded values (the developer's `backend/.env` changes them). `pytest-cov` added; `scripts/check.sh` runs pytest with `--cov` and fails below 85%. NFR-21 ✅.
+**Context**: CONSTRUCTION - R6b (US-7.1)
+
+---
+## R6b code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 3 timing races in the new tests, one of which is also an app bug, all fixed:
+1. When a dev server failed to start, `start()` built the error from the log before the log reader had read the server's last lines, so the user could see "dev server did not start:" with no reason. It now stops the server and waits (up to 2 s) for the reader to finish first.
+2. The "VITE ready" log test used a fixed 0.1 s sleep; it now waits with a deadline (`eventually`).
+3. The warm-up test checked a start that a new project only schedules; the fake now records the call when it is made. Preview and project API tests passed 3 runs in a row; `scripts/check.sh` passes (190 tests, 92%).
+**Context**: CONSTRUCTION - R6b review
+
+---

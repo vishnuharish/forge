@@ -26,4 +26,4 @@
 | NFR-18 | Frontend tests (Vitest) for the code with logic: workspace store, typewriter, chat event handling | ✅ |
 | NFR-19 | Reverse-engineering docs updated to the new layout | ⬜ |
 | NFR-20 | Every module gets a readability pass, not only the largest: comments explain why, not what (`prompts/style.md`); no unused functions, exports or files (checked by vulture and knip) | ⬜ |
-| NFR-21 | Backend tests cover the API, the chat WebSocket, the model providers and the preview manager before they are refactored; coverage measured by the check command (85%+ overall) | ⬜ |
+| NFR-21 | Backend tests cover the API, the chat WebSocket, the model providers and the preview manager before they are refactored; coverage measured by the check command (85%+ overall) | ✅ |

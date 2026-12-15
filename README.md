@@ -102,7 +102,7 @@ Generated projects live in `backend/workspace/<id>/`, and each one is a normal V
 
 ## Tests
 ```bash
-cd backend && uv run pytest
+cd backend && uv run pytest          # add --cov for line coverage (must stay at 85%+)
 cd frontend && npm test     # Vitest: chat event handling, workspace store, typing animation
 ```
 The tests cover output parsing, applying diffs, workspace path sandboxing, dependency ordering, live-typing events, git history, project preferences and the whole graph in both human imitation modes, using fake LLMs for routing, the fix loop and diff fallback.

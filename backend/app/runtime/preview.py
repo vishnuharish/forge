@@ -149,8 +149,9 @@ class PreviewManager:
                 srv.status = "running"
             else:
                 srv.status = "error"
-                srv.error = "dev server did not start:\n" + "\n".join(srv.log_tail[-20:])
                 await self._kill(srv)
+                await self._finish_reading_logs(srv)  # its last lines usually say why
+                srv.error = "dev server did not start:\n" + "\n".join(srv.log_tail[-20:])
             self._ensure_reaper()
             return srv
 
@@ -160,6 +161,12 @@ class PreviewManager:
         async for raw in proc.stdout:
             srv.log_tail.append(raw.decode(errors="replace").rstrip())
             del srv.log_tail[:-200]
+
+    async def _finish_reading_logs(self, srv: PreviewServer) -> None:
+        """Wait (briefly) until the output of a dev server that has ended is all in the log."""
+        if srv.log_reader:
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(asyncio.shield(srv.log_reader), 2)
 
     async def _wait_ready(self, srv: PreviewServer, timeout: float = 30) -> bool:
         deadline = time.monotonic() + timeout
