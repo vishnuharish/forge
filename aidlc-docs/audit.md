@@ -247,3 +247,20 @@ Tests were added for each.
 **Context**: CONSTRUCTION - H4 review
 
 ---
+
+## H5 Project page toggle
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `api.getPreferences` / `api.savePreferences`; `run_started` and `run_state` types carry `human_imitation`. `useChat` keeps the run's mode as `runMode` (reset when a message is sent, set from `run_started` / `run_state`). On the project page a "Human imitation" checkbox replaces "Watch agents code"; it loads and saves the project setting and its tooltip says a change applies from the next build. Following the agents uses the run's mode, falling back to the saved setting before the server has announced it: on, the code tab opens while an agent types and the preview comes back when the run ends; off, the tab and selected file stay, and the open file reloads through `fileVersion`. The return to the preview now happens only when a run ends, not when the toggle is switched on while idle. `followAgents` / `setFollow` removed from the store. Check: `npm run build` (tsc + vite) OK; manual check in the browser by the user.
+**Context**: CONSTRUCTION - H5 (FR-8.6)
+
+---
+
+## H5 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 2 issues, both fixed:
+1. A late preferences load could overwrite a toggle, and a failed save reverted to `!on` even after later toggles. The toggle is now disabled until the setting has loaded; only the latest save's outcome may change it; a failed save re-reads the server's value instead of guessing.
+2. The toggle kept the previous project's value (or the default) after switching projects, or when the load failed. The setting is now reset to "not loaded" for each project; responses and in-flight saves for a project that was left are ignored; a failed load disables the toggle with a tooltip saying so.
+**Context**: CONSTRUCTION - H5 review
+
+---

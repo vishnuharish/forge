@@ -8,6 +8,8 @@ interface ChatState {
   liveEvents: AgentEvent[];
   liveReply: string;
   pendingUser: string | null;
+  // Human imitation mode of the current run, as the server announced it; null until it has.
+  runMode: boolean | null;
   connected: boolean;
   error: string | null;
 }
@@ -20,6 +22,7 @@ export function useChat(projectId: string, initialPrompt?: string | null) {
     liveEvents: [],
     liveReply: "",
     pendingUser: null,
+    runMode: null,
     connected: false,
     error: null,
   });
@@ -31,7 +34,7 @@ export function useChat(projectId: string, initialPrompt?: string | null) {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN || !content.trim()) return false;
     ws.send(JSON.stringify({ type: "message", content }));
-    setState((s) => ({ ...s, pendingUser: content, running: true, liveEvents: [], liveReply: "", error: null }));
+    setState((s) => ({ ...s, pendingUser: content, running: true, runMode: null, liveEvents: [], liveReply: "", error: null }));
     return true;
   }, []);
 
@@ -67,10 +70,16 @@ export function useChat(projectId: string, initialPrompt?: string | null) {
         const ev = JSON.parse(msg.data) as AgentEvent;
         switch (ev.type) {
           case "run_state":
-            setState((s) => ({ ...s, running: ev.running, liveEvents: ev.events, liveReply: ev.partial_reply }));
+            setState((s) => ({
+              ...s,
+              running: ev.running,
+              liveEvents: ev.events,
+              liveReply: ev.partial_reply,
+              runMode: ev.human_imitation ?? null,
+            }));
             break;
           case "run_started":
-            setState((s) => ({ ...s, running: true }));
+            setState((s) => ({ ...s, running: true, runMode: ev.human_imitation ?? null }));
             break;
           case "token":
             setState((s) => ({ ...s, liveReply: s.liveReply + ev.text }));

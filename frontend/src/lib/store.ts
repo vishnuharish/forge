@@ -16,14 +16,12 @@ interface WorkspaceStore {
   previewVersion: number; // bumped to force-reload the preview iframe
   selectedFile: string | null;
   liveFile: LiveFile | null;
-  followAgents: boolean; // auto-switch to the code tab while agents type
   bumpFiles: () => void;
   reloadPreview: () => void;
   selectFile: (path: string | null) => void;
   startLive: (path: string, agent: string, base: string) => void;
   updateLive: (path: string, target: string, done?: boolean) => void;
   endLive: () => void;
-  setFollow: (v: boolean) => void;
 }
 
 export const useWorkspace = create<WorkspaceStore>((set) => ({
@@ -31,7 +29,6 @@ export const useWorkspace = create<WorkspaceStore>((set) => ({
   previewVersion: 0,
   selectedFile: "src/App.tsx",
   liveFile: null,
-  followAgents: true,
   bumpFiles: () => set((s) => ({ fileVersion: s.fileVersion + 1 })),
   reloadPreview: () => set((s) => ({ previewVersion: s.previewVersion + 1 })),
   selectFile: (path) => set({ selectedFile: path }),
@@ -45,5 +42,4 @@ export const useWorkspace = create<WorkspaceStore>((set) => ({
       s.liveFile && s.liveFile.path === path ? { liveFile: { ...s.liveFile, target, done } } : {},
     ),
   endLive: () => set({ liveFile: null }),
-  setFollow: (v) => set({ followAgents: v }),
 }));

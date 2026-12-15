@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { Code2, ExternalLink, Eye, FileText, Keyboard, Monitor, RotateCw, Smartphone } from "lucide-react";
@@ -30,19 +30,62 @@ export default function ProjectPage() {
   const preview = usePreview(id);
   const reloadPreview = useWorkspace((s) => s.reloadPreview);
   const typing = useWorkspace((s) => s.liveFile !== null);
-  const follow = useWorkspace((s) => s.followAgents);
-  const setFollow = useWorkspace((s) => s.setFollow);
+  // The saved setting, used from the next run. A run keeps the mode it started with
+  // (chat.runMode), so flipping the toggle mid-build changes nothing until the next one.
+  // null: not loaded yet for this project (or the load failed); the toggle is disabled.
+  const [humanImitation, setHumanImitation] = useState<boolean | null>(null);
+  const [prefsError, setPrefsError] = useState(false);
+  const saveSeq = useRef(0); // only the latest save's outcome may change the toggle
+  const follow = chat.runMode ?? humanImitation ?? true;
 
   useEffect(() => {
     api.getProject(id).then((r) => setName(r.project.name));
   }, [id]);
 
-  // Follow mode: watch the agents type, then jump back to the result.
   useEffect(() => {
-    if (!follow) return;
-    if (typing) setTab("code");
-    else if (!chat.running) setTab("preview");
-  }, [typing, follow, chat.running]);
+    let current = true; // ignore a response for a project we have left
+    saveSeq.current++; // and the outcome of a save still in flight for it
+    setHumanImitation(null);
+    setPrefsError(false);
+    api
+      .getPreferences(id)
+      .then((p) => current && setHumanImitation(p.human_imitation))
+      .catch(() => current && setPrefsError(true));
+    return () => {
+      current = false;
+    };
+  }, [id]);
+
+  const toggleHumanImitation = (on: boolean) => {
+    const seq = ++saveSeq.current;
+    setHumanImitation(on);
+    api
+      .savePreferences(id, { human_imitation: on })
+      .then((p) => seq === saveSeq.current && setHumanImitation(p.human_imitation))
+      .catch(() => {
+        // Show what the server has, not a guess.
+        if (seq !== saveSeq.current) return;
+        api
+          .getPreferences(id)
+          .then((p) => seq === saveSeq.current && setHumanImitation(p.human_imitation))
+          .catch(() => {
+            if (seq !== saveSeq.current) return;
+            setHumanImitation(null);
+            setPrefsError(true);
+          });
+      });
+  };
+
+  // Human imitation: watch the agents type in the code tab, then jump back to the result.
+  // Off: the tab and the selected file stay as they are; the open file reloads when rewritten.
+  useEffect(() => {
+    if (follow && typing) setTab("code");
+  }, [typing, follow]);
+  const wasRunning = useRef(chat.running);
+  useEffect(() => {
+    if (wasRunning.current && !chat.running && follow) setTab("preview");
+    wasRunning.current = chat.running;
+  }, [chat.running, follow]);
 
   return (
     <div className="flex h-full flex-col">
@@ -64,9 +107,24 @@ export default function ProjectPage() {
           </TabButton>
         </div>
         <div className="flex items-center gap-1 text-zinc-400">
-          <label className="mr-2 flex cursor-pointer items-center gap-1.5 text-xs" title="Switch to the code view while agents type">
-            <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} className="accent-indigo-500" />
-            <Keyboard className="h-4 w-4" /> Watch agents code
+          <label
+            className="mr-2 flex cursor-pointer items-center gap-1.5 text-xs"
+            title={
+              prefsError
+                ? "Couldn't load this project's setting. Reload the page to try again."
+                : "On: agents type code live, the code tab follows them, and each file gets its own commit. " +
+                  "Off: files appear when written, with one commit per build and per fix round. " +
+                  (chat.running ? "Applies from the next build." : "")
+            }
+          >
+            <input
+              type="checkbox"
+              checked={humanImitation ?? false}
+              disabled={humanImitation === null}
+              onChange={(e) => toggleHumanImitation(e.target.checked)}
+              className="accent-indigo-500 disabled:opacity-40"
+            />
+            <Keyboard className="h-4 w-4" /> Human imitation
           </label>
           <IconButton title="Desktop" active={device === "desktop"} onClick={() => setDevice("desktop")}>
             <Monitor className="h-4 w-4" />

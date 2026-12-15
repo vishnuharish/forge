@@ -7,7 +7,8 @@ export interface Project {
 }
 
 export type AgentEvent =
-  | { type: "run_started" }
+  // human_imitation: the mode the run started with; it keeps it until it ends
+  | { type: "run_started"; human_imitation?: boolean }
   | { type: "agent_start"; agent: string; label: string }
   | { type: "agent_end"; agent: string; detail: string; files?: { path: string; purpose: string }[]; content?: string }
   | { type: "progress"; agent: string; chars: number; path?: string }
@@ -21,13 +22,17 @@ export type AgentEvent =
   | { type: "status"; agent: string; message: string }
   | { type: "warning"; message: string }
   | { type: "error"; message: string }
-  | { type: "run_state"; running: boolean; events: AgentEvent[]; partial_reply: string }
+  | { type: "run_state"; running: boolean; events: AgentEvent[]; partial_reply: string; human_imitation?: boolean }
   | { type: "done"; status: "ok" | "error" | "cancelled"; message: Message };
 
 export interface BuildError {
   file: string;
   line: number;
   message: string;
+}
+
+export interface ProjectPreferences {
+  human_imitation: boolean;
 }
 
 export interface Message {
@@ -115,6 +120,9 @@ export const api = {
 
   history: (id: string) => req<{ commits: Commit[] }>(`/api/projects/${id}/history`),
   getSpec: (id: string) => req<ProjectSpecData>(`/api/projects/${id}/spec`),
+  getPreferences: (id: string) => req<ProjectPreferences>(`/api/projects/${id}/preferences`),
+  savePreferences: (id: string, prefs: ProjectPreferences) =>
+    req<ProjectPreferences>(`/api/projects/${id}/preferences`, { method: "PUT", body: json(prefs) }),
 
   previewStatus: (id: string) => req<PreviewStatus>(`/api/projects/${id}/preview`),
   previewStart: (id: string) =>
