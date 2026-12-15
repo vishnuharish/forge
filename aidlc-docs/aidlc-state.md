@@ -6,7 +6,7 @@
 - **Start Date**: 2026-12-14
 - **Last Cycle**: `import-contracts` (fix coder/fixer cross-file mismatches), complete 2026-12-15
 - **Current Phase**: CONSTRUCTION (branch `feature/us-6.1-7.1`)
-- **Current Stage**: US-6.1 / US-7.1 task H2 (run mode plumbing) done; next H3
+- **Current Stage**: US-6.1 / US-7.1 task H3 (live typing off) done; next H4
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -66,4 +66,4 @@
 | US-7.1 Refactor Forge for maintainability, readability and debuggability | User request 2026-12-15 | Planned (R1–R15) |
 
 ## Next Step
-Task H3 of `user-stories-6-7` (on the user's go-ahead).
+Task H4 of `user-stories-6-7` (on the user's go-ahead).

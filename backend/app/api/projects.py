@@ -9,7 +9,7 @@ from sqlmodel import Session, delete, select
 
 from .. import preferences, project_context
 from ..db import get_session
-from ..models import Message, Project
+from ..models import Message, Project, ProjectPreferences
 from ..runtime import history
 from ..runtime.preview import preview_manager
 from ..runtime.workspace import Workspace, WorkspaceError
@@ -79,7 +79,6 @@ def get_project(project_id: str, session: Session = Depends(get_session)):
 async def delete_project(project_id: str, session: Session = Depends(get_session)):
     project = _get_project(session, project_id)
     await preview_manager.stop(project_id)
-    Workspace(project_id).delete()
     for attempt in range(2):
         session.exec(delete(Message).where(Message.project_id == project_id))
         project_context.delete(session, project_id)
@@ -89,12 +88,14 @@ async def delete_project(project_id: str, session: Session = Depends(get_session
             session.commit()
             break
         except IntegrityError:
-            # A preferences save landed between our delete and the project's (Postgres checks
-            # the foreign key): remove that row too and try again.
             session.rollback()
-            if attempt:
+            # Retry only the known race: a preferences save landed between our delete and the
+            # project's (Postgres checks the foreign key), so remove that row too.
+            if attempt or session.get(ProjectPreferences, project_id) is None:
                 raise
             project = _get_project(session, project_id)
+    # Files go last, so a failed delete never leaves a project without its files.
+    Workspace(project_id).delete()
     return {"ok": True}
 
 

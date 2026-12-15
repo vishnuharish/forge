@@ -80,7 +80,7 @@ export function useChat(projectId: string, initialPrompt?: string | null) {
             useWorkspace.getState().updateLive(ev.path, ev.content);
             break;
           case "file_start":
-            useWorkspace.getState().startLive(ev.path, ev.agent, ev.base ?? "");
+            if (ev.live !== false) useWorkspace.getState().startLive(ev.path, ev.agent, ev.base ?? "");
             setState((s) => ({ ...s, liveEvents: [...s.liveEvents, { ...ev, base: undefined }] }));
             break;
           case "file_written":

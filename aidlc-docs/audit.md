@@ -212,3 +212,20 @@ Tests were added for each.
 **Context**: CONSTRUCTION - H2 review
 
 ---
+
+## H3 Live typing off
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Added `SilentStreamer` (same interface as `LiveStreamer`, sends nothing) and `make_streamer(ws, emit, agent, config)` in `agents/live.py`; the Coder and both Fixer calls use it, so with human imitation off there are no `file_stream` events and `file_start` is sent as a timeline row only (`live: false`, no `base`; `useChat` does not start live typing for it). `file_written`, prompts, diffs and the fix loop are unchanged. New graph test, run in both modes: live typing from the Coder and Fixer only when on, and the same `file_start` paths and `file_written` events either way. Full suite: 132 passed; `npm run build` OK.
+**Context**: CONSTRUCTION - H3 (FR-8.3, FR-8.5)
+
+---
+
+## H3 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 2 issues, both fixed:
+1. Dropping `file_start` in off mode would have removed the timeline's "writing <file>" rows, so a slow local model would show no progress. Off mode now sends `file_start` with `live: false` and no `base`; `useChat` skips live typing for it. FR-8.3 and the H3 task text were updated to match.
+2. (From H1/H2) `delete_project` deleted the workspace before the database commit, so a failed delete left a project without its files, and the retry caught any `IntegrityError`. The files are now deleted after the commit, and the retry runs only when a preferences row reappeared. New test: a delete that fails keeps the files and the project.
+**Context**: CONSTRUCTION - H3 review
+
+---

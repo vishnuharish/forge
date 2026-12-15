@@ -145,3 +145,30 @@ def test_delete_retries_when_a_save_lands_mid_delete(client, project_id):
     with Session(engine()) as s:
         assert s.get(ProjectPreferences, project_id) is None
         assert s.get(Project, project_id) is None
+
+
+def test_a_delete_that_fails_keeps_the_projects_files(client, project_id):
+    """Any other database error: the delete fails and the workspace is still there."""
+    from sqlalchemy.exc import IntegrityError
+
+    from app.db import get_session
+    from app.runtime.workspace import Workspace
+
+    ws = Workspace(project_id)
+    ws.create_from_template()
+
+    class FailingSession(Session):
+        def commit(self):
+            self.rollback()
+            raise IntegrityError("DELETE project", {}, Exception("some other constraint"))
+
+    def failing_session():
+        with FailingSession(engine()) as s:
+            yield s
+
+    client.app.dependency_overrides[get_session] = failing_session
+    with pytest.raises(IntegrityError):
+        client.delete(f"/api/projects/{project_id}")
+    assert ws.root.exists()
+    with Session(engine()) as s:
+        assert s.get(Project, project_id) is not None

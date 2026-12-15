@@ -12,7 +12,8 @@ export type AgentEvent =
   | { type: "agent_end"; agent: string; detail: string; files?: { path: string; purpose: string }[]; content?: string }
   | { type: "progress"; agent: string; chars: number; path?: string }
   | { type: "token"; agent: string; text: string }
-  | { type: "file_start"; agent: string; path: string; base?: string }
+  // live: false when human imitation is off: a timeline row only, no typing in the editor
+  | { type: "file_start"; agent: string; path: string; base?: string; live?: boolean }
   | { type: "file_stream"; agent: string; path: string; content: string }
   | { type: "file_written"; agent: string; path: string; lines: number; content?: string }
   | { type: "file_deleted"; path: string }

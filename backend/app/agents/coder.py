@@ -20,7 +20,7 @@ from ..runtime.preview import preview_manager
 from ..runtime.workspace import Workspace, WorkspaceError
 from .architect import order_files
 from .common import agent_is_local, agent_model, get_emit, load_prompt, run_llm, system
-from .live import LiveStreamer
+from .live import make_streamer
 from .state import BuildState, PlannedFile
 
 BASE_PACKAGES = {"react", "react-dom", "react-router-dom", "lucide-react"}
@@ -113,7 +113,7 @@ async def coder_node(state: BuildState, config: RunnableConfig) -> dict:
     async def generate(path: str, parts: list[str], template: str) -> str:
         prompt = load_prompt(template).format(
             path=path, extra_packages=extra_packages_text(ws), style=style)
-        streamer = LiveStreamer(ws, emit, "coder")
+        streamer = make_streamer(ws, emit, "coder", config)
         await streamer.start(path)
         return await run_llm(llm, [system(prompt), HumanMessage("\n\n".join(parts))],
                              emit, "coder", meta={"path": path}, on_text=streamer)

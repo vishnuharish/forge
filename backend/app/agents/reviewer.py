@@ -21,7 +21,7 @@ from ..runtime.preview import preview_manager
 from ..runtime.workspace import PROTECTED_FILES, Workspace, WorkspaceError
 from .coder import KEEP_ON_NEW_APP, extra_packages_text, install_dependencies
 from .common import agent_model, get_emit, load_prompt, run_llm, system
-from .live import LiveStreamer
+from .live import make_streamer
 from .state import BuildState
 
 log = logging.getLogger("forge.agents")
@@ -289,7 +289,8 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
     llm = agent_model(config, "fixer", temperature=STUCK_TEMPERATURE if stuck else 0,
                       max_tokens=12_000)
     messages = [system(prompt), HumanMessage(human)]
-    text = await run_llm(llm, messages, emit, "fixer", on_text=LiveStreamer(ws, emit, "fixer"))
+    text = await run_llm(llm, messages, emit, "fixer",
+                         on_text=make_streamer(ws, emit, "fixer", config))
     updates, failed = _collect_updates(ws, text)
     dependencies = parse_dependencies(text)
 
@@ -303,7 +304,7 @@ async def fixer_node(state: BuildState, config: RunnableConfig) -> dict:
             f"These edits could not be applied:\n{reasons}\n\nOutput the COMPLETE corrected "
             f"content of {', '.join(f'`{p}`' for p in retry)}, each as a <file> block.")
         text = await run_llm(llm, messages + [AIMessage(text), follow_up], emit, "fixer",
-                             on_text=LiveStreamer(ws, emit, "fixer"))
+                             on_text=make_streamer(ws, emit, "fixer", config))
         for f in parse_files(text):
             if f.path in failed:
                 updates[f.path] = f.content

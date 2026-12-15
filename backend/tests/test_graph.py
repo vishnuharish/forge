@@ -49,13 +49,14 @@ def models(**responses):
     return {agent: FakeListChatModel(responses=r) for agent, r in responses.items()}
 
 
-async def run(ws, message, fakes, history=None):
+async def run(ws, message, fakes, history=None, human_imitation=True):
     events: list[dict] = []
 
     async def emit(e):
         events.append(e)
 
-    state = await graph_mod.run_build(ws.root.name, message, history or [], emit, {}, fakes)
+    state = await graph_mod.run_build(ws.root.name, message, history or [], emit, {}, fakes,
+                                      human_imitation=human_imitation)
     return state, events
 
 
@@ -108,6 +109,40 @@ async def test_fix_loop_recovers(ws, fake_runtime):
     )
     state, _ = await run(ws, "build it", fakes)
     assert state["fix_round"] == 1 and state["build_errors"] == []
+    assert "export default" in ws.read("src/App.tsx")
+
+
+@pytest.mark.parametrize("human_imitation", [True, False])
+async def test_live_typing_follows_the_runs_mode(ws, fake_runtime, human_imitation):
+    """On: the Coder and Fixer type live. Off: no typing, but the same files are written."""
+    fake_runtime.extend([[BuildError("src/App.tsx", 1, "boom")], []])
+    fakes = models(
+        planner=["spec"],
+        architect=[json.dumps({"files": [{"path": "src/types.ts"}, {"path": "src/App.tsx"}]})],
+        coder=['<file path="src/types.ts">export type Todo = { id: string };</file>',
+               '<file path="src/App.tsx">bad</file>'],
+        fixer=['<file path="src/App.tsx">export default function App() { return null }\n</file>'],
+        responder=["Done."],
+    )
+    state, events = await run(ws, "build it", fakes, human_imitation=human_imitation)
+
+    typing = [(e["type"], e["agent"]) for e in events
+              if e["type"] == "file_stream" or (e["type"] == "file_start" and e.get("live", True))]
+    if human_imitation:
+        assert {("file_start", "coder"), ("file_stream", "coder"),
+                ("file_start", "fixer"), ("file_stream", "fixer")} <= set(typing)
+    else:
+        assert typing == []
+    # Either way the timeline is told which file each agent is working on.
+    started = [(e["agent"], e["path"]) for e in events if e["type"] == "file_start"]
+    assert started == [("coder", "src/types.ts"), ("coder", "src/App.tsx"),
+                       ("fixer", "src/App.tsx")]
+    if not human_imitation:
+        assert all("base" not in e for e in events if e["type"] == "file_start")
+    written = [(e["agent"], e["path"]) for e in events if e["type"] == "file_written"]
+    assert written == [("coder", "src/types.ts"), ("coder", "src/App.tsx"),
+                       ("fixer", "src/App.tsx")]
+    assert state["build_errors"] == []
     assert "export default" in ws.read("src/App.tsx")
 
 
