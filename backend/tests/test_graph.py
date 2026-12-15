@@ -9,6 +9,7 @@ from pydantic import Field
 
 from app.agents import graph as graph_mod
 from app.agents import reviewer as reviewer_mod
+from app.agents.router import project_is_fresh
 from app.runtime.builder import BuildError
 from app.runtime.workspace import Workspace
 
@@ -660,3 +661,34 @@ async def test_a_cancelled_git_command_finishes_before_the_lock_is_released(ws, 
         await task
     # It ran to the end (not killed mid-write, which would leave .git/index.lock behind).
     assert started[0].returncode == 0
+
+
+async def test_a_cancelled_git_command_with_a_lot_of_output_still_exits(ws, monkeypatch):
+    import asyncio
+
+    from app.runtime import history
+
+    started = []
+    real_exec = asyncio.create_subprocess_exec
+
+    async def chatty_git(*args, **kwargs):  # more output than a pipe holds (64 KB)
+        proc = await real_exec("sh", "-c", "sleep 0.2; head -c 300000 /dev/zero", **kwargs)
+        started.append(proc)
+        return proc
+
+    monkeypatch.setattr(history.asyncio, "create_subprocess_exec", chatty_git)
+    task = asyncio.create_task(history._git(ws, "log"))
+    while not started:
+        await asyncio.sleep(0.01)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(task, 5)
+    assert started[0].returncode == 0
+
+
+def test_a_project_without_its_app_file_counts_as_fresh(ws):
+    assert project_is_fresh(ws)
+    ws.write("src/App.tsx", "export default function App() { return null }")
+    assert not project_is_fresh(ws)
+    (ws.root / "src/App.tsx").unlink()
+    assert project_is_fresh(ws)

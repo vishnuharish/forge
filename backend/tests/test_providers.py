@@ -86,3 +86,23 @@ async def test_servers_that_are_down_are_reported_not_raised(monkeypatch):
     assert out["ollama"] == [] and "Ollama not reachable" in out["errors"]["ollama"]
     assert "not reachable" in out["errors"]["openai_compatible"]
     assert out["errors"]["anthropic"] == "ANTHROPIC_API_KEY not set"
+
+
+async def test_servers_that_answer_nonsense_are_reported_not_raised(monkeypatch):
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, text="<html>not json</html>")
+        return httpx.Response(200, json=["a list, not an object"])
+
+    _model_servers(handler, monkeypatch)
+    out = await providers.list_available_models({})
+    assert "Ollama not reachable" in out["errors"]["ollama"]
+    assert "not reachable" in out["errors"]["openai_compatible"]
+
+
+async def test_a_mistyped_server_url_is_reported_not_raised():
+    out = await providers.list_available_models(
+        {"ollama_base_url": "http://[::1", "openai_compatible_base_url": "http://localhost:99999"}
+    )
+    assert "Ollama not reachable" in out["errors"]["ollama"]
+    assert "not reachable" in out["errors"]["openai_compatible"]

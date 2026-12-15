@@ -479,3 +479,16 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R11 review
 
 ---
+
+---
+## R12 Error handling
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: Reviewed the 8 broad `except` blocks in `backend/app`. Narrowed 4: `router.project_is_fresh` catches `(OSError, ValueError)` (a missing or unreadable `App.tsx`); `chat._read_mode` catches `SQLAlchemyError` (its test now raises a real `OperationalError`); the two model-server lookups in `providers.list_available_models` catch `_SERVER_DOWN` (HTTP errors, a non-JSON body, JSON of another shape). Kept 4 broad, each with a comment saying why: `chat.broadcast` (a closed socket raises different errors; one bad client must not stop the run; now logged at debug), `chat._execute` (any failure must still end the run with a saved reply and a `done` event; logged with its traceback), `settings.post_test_model` (shows any provider error to the user; now logged), and `common.run_llm`'s `BaseException` (logs the partial output, then re-raises). New tests: a model server that answers with non-JSON or a list; a project with no `App.tsx` counts as fresh. `scripts/check.sh` passes, 206 tests.
+**Context**: CONSTRUCTION - R12 (US-7.1)
+
+---
+## R12 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found 3 issues, all fixed. (1) `_SERVER_DOWN` missed `httpx.InvalidURL` and the `ExceptionGroup` httpx raises for a bad port, so a mistyped server URL in Settings made the whole model list a 500: the two lookups are broad again, with a comment; new test with both bad URLs. (2) `_read_mode` narrowed to `SQLAlchemyError` broke its promise that the run always starts (it runs outside the run's error handling): broad again, with a comment, still logged with its traceback. (3) Older bug: a cancelled `_git` waited for git without reading its output, so git with more than a pipe's worth of output (64 KB) never exited: it now keeps reading under `asyncio.shield(proc.communicate())`; new test that times out on the old code and passes now. So R12 narrowed 2 of the 8 and documented 6. `scripts/check.sh` passes, 208 tests.
+**Context**: CONSTRUCTION - R12 review

@@ -157,6 +157,8 @@ async def run_llm(
                 await flush()
                 last_flush = time.monotonic()
         await flush()
+    # BaseException on purpose: a cancelled or failed call is logged with the partial output
+    # it got so far, then re-raised unchanged.
     except BaseException as e:
         log.error(
             "%s%s -> %s: FAILED after %.1fs (%d chars received): %s: %s",

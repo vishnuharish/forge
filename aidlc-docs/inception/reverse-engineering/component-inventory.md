@@ -60,4 +60,4 @@ Pages: `Home`, `Project`, `Settings`. Components: `ChatPanel`, `AgentTimeline`, 
 ## Totals
 - Backend source files: ~30 Python modules, 8 prompts
 - Frontend source files: 14 TS/TSX
-- Tests: 204 backend test cases, 93% line coverage (61 at baseline, +51 in `import-contracts`, +92 in US-6.1 and US-7.1 so far) and 25 frontend (Vitest, since US-7.1 R5)
+- Tests: 208 backend test cases, 93% line coverage (61 at baseline, +51 in `import-contracts`, +96 in US-6.1 and US-7.1 so far) and 25 frontend (Vitest, since US-7.1 R5)

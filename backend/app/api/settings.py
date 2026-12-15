@@ -1,9 +1,13 @@
+import logging
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from ..config import AGENTS
 from ..db import load_runtime_settings, save_runtime_settings
 from ..llm.providers import list_available_models, parse_model_spec, test_model
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["settings"])
 
@@ -42,5 +46,8 @@ async def post_test_model(body: ModelTest):
     try:
         reply = await test_model(body.model, load_runtime_settings())
         return {"ok": True, "reply": reply}
+    # Each provider SDK raises its own errors (auth, connection, unknown model, bad spec);
+    # the point of this endpoint is to show any of them to the user instead of a 500.
     except Exception as e:  # noqa: BLE001
+        log.info("model test failed for %s: %s: %s", body.model, e.__class__.__name__, e)
         return {"ok": False, "error": f"{e.__class__.__name__}: {e}"[:500]}

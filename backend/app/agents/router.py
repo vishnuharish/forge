@@ -15,7 +15,7 @@ def project_is_fresh(ws: Workspace) -> bool:
     """True if the project still only contains the starter template."""
     try:
         return TEMPLATE_MARKER in ws.read("src/App.tsx") and len(ws.source_files()) <= 3
-    except Exception:  # noqa: BLE001
+    except (OSError, ValueError):  # missing or unreadable App.tsx; WorkspaceError is a ValueError
         return True
 
 

@@ -3,6 +3,7 @@
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
 
 from app import preferences
@@ -111,7 +112,7 @@ async def test_start_run_clears_the_previous_runs_events(monkeypatch, project_id
 
 def test_an_unreadable_setting_falls_back_to_on(monkeypatch):
     def broken(_):
-        raise RuntimeError("database is locked")
+        raise OperationalError("SELECT", {}, Exception("database is locked"))
 
     monkeypatch.setattr(chat.preferences, "load", broken)
     assert chat._read_mode("p1") is True

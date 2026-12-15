@@ -90,6 +90,9 @@ async def list_available_models(runtime: dict[str, str]) -> dict[str, list[str] 
     """Models per provider; local servers that are down yield an 'error' entry instead."""
     s = get_settings()
     out: dict = {"ollama": [], "openai_compatible": [], "anthropic": [], "errors": {}}
+    # Each lookup catches everything: a server that is down, a mistyped URL in Settings (httpx
+    # raises InvalidURL or an ExceptionGroup for those) or a reply of an unexpected shape must
+    # become an error entry for that provider, never a failed list for all of them.
     async with httpx.AsyncClient(timeout=3) as client:
         try:
             r = await client.get(f"{runtime.get('ollama_base_url') or s.ollama_base_url}/api/tags")

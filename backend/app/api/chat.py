@@ -60,7 +60,11 @@ class ProjectRun:
         for ws in self.subscribers:
             try:
                 await ws.send_json(event)
-            except Exception:  # noqa: BLE001
+            # A closed socket raises different errors depending on how and when it closed
+            # (WebSocketDisconnect, RuntimeError, the server's own disconnect errors), and
+            # one bad client must never stop the run or the other clients' events.
+            except Exception as e:  # noqa: BLE001
+                log.debug("dropping a subscriber: %s: %s", e.__class__.__name__, e)
                 dead.append(ws)
         for ws in dead:
             self.subscribers.discard(ws)
@@ -80,6 +84,8 @@ def _read_mode(project_id: str) -> bool:
     """The project's human imitation setting; on if it cannot be read, so the run still goes."""
     try:
         return preferences.load(project_id).human_imitation
+    # Broad on purpose: start_run calls this outside the run's own error handling, so any
+    # error here would drop the user's message without a run or a "done" event.
     except Exception:
         log.exception("could not read the project's preferences; using human imitation on")
         return True
@@ -130,6 +136,8 @@ async def _execute(project_id: str, run: ProjectRun, content: str) -> None:
     except asyncio.CancelledError:
         status, reply = "cancelled", (run.partial_reply or "") + "\n\n_Stopped._"
         log.warning("run cancelled by user")
+    # Any agent, model provider or tool can fail in its own way; whatever it is, the run must
+    # end with a saved reply and a "done" event, or the chat stays stuck on "building".
     except Exception as e:
         log.exception("run failed")
         status, reply = "error", _failure_reply(e)

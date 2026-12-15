@@ -35,7 +35,7 @@ Tooling first, so each later refactor is checked by it.
 - [x] **R9 Agents cleanup**: shorten long functions in `coder.py` and `architect.py` (e.g. prompt building pulled out of `write_one`); clear names. (NFR-16)
 - [x] **R10 API cleanup**: move run event logging out of `api/chat.py`; tidy `api/projects.py`. (NFR-16)
 - [x] **R11 LLM layer cleanup**: `llm/parsing.py` split by format (files, edits, JSON) if that reads better; remove the `_add_imports` alias. (NFR-16)
-- [ ] **R12 Error handling**: review every broad `except` (6 today), and narrow it or comment why it is broad. (NFR-17)
+- [x] **R12 Error handling**: review every broad `except` (8 found), and narrow it or comment why it is broad. (NFR-17)
 - [ ] **R13 Run id**: one id per run, set in a context variable, in every log line and in the `run_started`/`done` events; shown in the timeline. (NFR-17)
 - [ ] **R14 Frontend components**: split `CodeView.tsx` (file tree, editor, live editor, history) and `AgentTimeline.tsx` into smaller components. (NFR-16)
 - [ ] **R15 Unused code**: `vulture` (backend) and `knip` (frontend) added to the checks; remove the unused functions, exports and files they find. (NFR-16)
