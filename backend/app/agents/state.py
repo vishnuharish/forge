@@ -22,6 +22,6 @@ class BuildState(TypedDict, total=False):
     written_files: list[str]
     build_errors: list[dict]  # [{"file", "line", "column", "message"}]
     fix_round: int
-    fix_attempts: list[dict]  # one per fix round: files, change, outcome (reviewer.py)
+    fix_attempts: list[dict]  # one per fix round: files, change, outcome (fixer.py, reviewer.py)
     fix_backup: dict[str, str | None]  # file contents before the last fix round; None = new file
     reply: str

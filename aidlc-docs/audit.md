@@ -423,3 +423,17 @@ Tests were added for each.
 **Context**: CONSTRUCTION - R7 review
 
 ---
+
+## R8 Split agents/reviewer.py
+**Timestamp**: 2026-12-15T00:00:00Z
+**User Input**: "next"
+**AI Response**: `agents/reviewer.py` (458 lines) split into `reviewer.py` (113: build check, automatic import fixes, judging the last round), `fixer.py` (278: the Fixer agent) and `fix_judging.py` (94: `judge_fix`, outcome text, undo). `graph.py` imports `fixer_node` from `fixer`; `test_builder.py` imports `judge_fix` from `fix_judging`. Code moved only: an AST comparison of every top-level definition shows none missing, added or changed, apart from two helpers now used across modules (`_outcome` → `describe_outcome`, `_undo` → `undo_round`). ruff, mypy, 190 tests pass.
+**Context**: CONSTRUCTION - R8 (US-7.1)
+
+---
+## R8 code review
+**Timestamp**: 2026-12-15T00:00:00Z
+**AI Response**: The code-review subagent found no issues.
+**Context**: CONSTRUCTION - R8 review
+
+---

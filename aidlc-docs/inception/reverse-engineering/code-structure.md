@@ -21,7 +21,9 @@
 | `agents/planner.py` | Product spec (Markdown) |
 | `agents/architect.py` | JSON file plan (validated `src/` paths, `.ts/.tsx/.css`), dependency ordering |
 | `agents/coder.py` | Writes files in parallel waves (1 at a time locally, 4 on Claude), diffs for edits, whole-file fallback, npm deps |
-| `agents/reviewer.py` | Reviewer (build + judge fix round + undo) and Fixer |
+| `agents/reviewer.py` | Reviewer: build check, automatic import fixes, judging the last fix round |
+| `agents/fixer.py` | Fixer: prompt with errors and related files, apply edits, commit |
+| `agents/fix_judging.py` | Whether a fix round helped (`judge_fix`), its outcome text, undoing a round |
 | `agents/responder.py` | Chat reply / answers |
 | `agents/live.py` | `LiveStreamer`: streams partial file bodies for live typing |
 | `agents/common.py` | Model lookup, emit, `run_llm` streaming, prompt loading |

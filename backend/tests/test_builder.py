@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.agents.reviewer import judge_fix
+from app.agents.fix_judging import judge_fix
 from app.runtime.builder import format_errors, parse_tsc
 from app.runtime.workspace import Workspace
 

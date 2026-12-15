@@ -15,7 +15,7 @@
 | Planner | `agents/planner.py` | Product spec |
 | Architect | `agents/architect.py` | File plan and ordering |
 | Coder | `agents/coder.py` | File writing, diffs, deps |
-| Reviewer / Fixer | `agents/reviewer.py` | Build check, fix loop, undo |
+| Reviewer / Fixer | `agents/reviewer.py`, `agents/fixer.py`, `agents/fix_judging.py` | Build check, fix loop, undo |
 | Responder | `agents/responder.py` | Chat replies |
 | Live streamer | `agents/live.py` | Live-typing events |
 | Prompts | `agents/prompts/` | router, planner, architect, coder, coder_edit, fixer, responder, style |

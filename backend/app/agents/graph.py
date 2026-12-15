@@ -12,9 +12,10 @@ from langgraph.graph import END, START, StateGraph
 from .architect import architect_node
 from .coder import coder_node
 from .common import Emit
+from .fixer import fixer_node
 from .planner import planner_node
 from .responder import responder_node
-from .reviewer import fixer_node, reviewer_node, should_fix
+from .reviewer import reviewer_node, should_fix
 from .router import router_node
 from .state import BuildState
 
